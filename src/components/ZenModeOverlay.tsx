@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Volume2, VolumeX, X } from 'lucide-react'
+import { AudioLines, Volume2, VolumeX, X } from 'lucide-react'
 import { useSpeechBriefing } from '../hooks/useSpeechBriefing'
 import type { AppSettings, CityLocation, WeatherBundle } from '../types/weather'
 import { t6 } from '../utils/i18n'
@@ -20,9 +20,19 @@ interface ZenModeOverlayProps {
   city: CityLocation
   bundle: WeatherBundle
   settings: AppSettings
+  ambientEnabled: boolean
+  onToggleAmbient: () => void
 }
 
-export function ZenModeOverlay({ open, onClose, city, bundle, settings }: ZenModeOverlayProps) {
+export function ZenModeOverlay({
+  open,
+  onClose,
+  city,
+  bundle,
+  settings,
+  ambientEnabled,
+  onToggleAmbient,
+}: ZenModeOverlayProps) {
   const [clock, setClock] = useState(() =>
     formatLocalClock(bundle.forecast.timezone, settings.timeFormat, settings.language),
   )
@@ -54,7 +64,12 @@ export function ZenModeOverlay({ open, onClose, city, bundle, settings }: ZenMod
   const briefing = generateDailyBriefing(city.name, bundle.forecast, bundle.airQuality, settings.language, settings.tempUnit)
 
   return (
-    <div className="fixed inset-0 z-[120] flex flex-col items-center justify-center p-6 text-center select-none overflow-hidden">
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-label="Zen Ambient Weather Display"
+      className="fixed inset-0 z-[120] flex flex-col items-center justify-center p-6 text-center select-none overflow-hidden"
+    >
       <SkyCanvas
         weatherCode={c.weather_code}
         isDay={c.is_day === 1}
@@ -65,6 +80,14 @@ export function ZenModeOverlay({ open, onClose, city, bundle, settings }: ZenMod
       />
 
       <div className="fixed top-5 right-5 flex items-center gap-2 z-10">
+        <button
+          type="button"
+          onClick={onToggleAmbient}
+          className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full text-xs font-semibold cursor-pointer bg-slate-950/45 text-white border border-white/20 backdrop-blur-md hover:bg-slate-950/65"
+        >
+          {ambientEnabled ? <AudioLines className="w-4 h-4 text-sky-300" /> : <VolumeX className="w-4 h-4" />}
+          {ambientEnabled ? 'ON' : 'Sound'}
+        </button>
         {speech.supported && (
           <button
             type="button"

@@ -41,6 +41,7 @@ import { getWmoLabel } from '../../utils/wmo'
 import { WeatherIcon } from '../WeatherIcon'
 import { MoonPhaseSvg } from '../widgets/MoonPhaseSvg'
 import { SunArc } from '../widgets/SunArc'
+import { WeatherDiaryCard } from '../widgets/WeatherDiaryCard'
 
 interface AstroHistoryViewProps {
   city: CityLocation
@@ -572,6 +573,9 @@ export function AstroHistoryView({ city, bundle, settings }: AstroHistoryViewPro
           </div>
         )}
       </div>
+
+      {/* Personal Weather Diary */}
+      <WeatherDiaryCard city={city} bundle={bundle} settings={settings} />
     </div>
   )
 }

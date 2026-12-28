@@ -1,9 +1,12 @@
 import { useEffect, useRef, useState } from 'react'
 import {
+  AudioLines,
   Bell,
+  Check,
   Command,
   Download,
   Globe,
+  Link2,
   Loader2,
   MapPin,
   Navigation,
@@ -12,6 +15,7 @@ import {
   Share2,
   Star,
   Tv,
+  VolumeX,
   WifiOff,
   X,
 } from 'lucide-react'
@@ -39,6 +43,9 @@ interface HeaderProps {
   onOpenCommandPalette: () => void
   onOpenShareCard: () => void
   onOpenZenMode: () => void
+  ambientEnabled: boolean
+  onToggleAmbient: () => void
+  onCopyDeepLink: () => void
 }
 
 export function Header({
@@ -59,12 +66,16 @@ export function Header({
   onOpenCommandPalette,
   onOpenShareCard,
   onOpenZenMode,
+  ambientEnabled,
+  onToggleAmbient,
+  onCopyDeepLink,
 }: HeaderProps) {
   const [query, setQuery] = useState('')
   const [results, setResults] = useState<CityLocation[]>([])
   const [searching, setSearching] = useState(false)
   const [open, setOpen] = useState(false)
   const [locating, setLocating] = useState(false)
+  const [linkCopied, setLinkCopied] = useState(false)
   const [clock, setClock] = useState(() => formatLocalClock(timezone, settings.timeFormat, settings.language))
   const searchBoxRef = useRef<HTMLDivElement | null>(null)
 
@@ -301,6 +312,43 @@ export function Header({
           style={{ borderRadius: '999px' }}
         >
           <Share2 className="w-4 h-4" style={{ color: 'var(--text-secondary)' }} />
+        </button>
+
+        <button
+          type="button"
+          onClick={onToggleAmbient}
+          title={tr(settings.language, 'Ortam Sesi (Web Audio)', 'Ambient Weather Audio')}
+          aria-pressed={ambientEnabled}
+          className="app-card p-2 rounded-full cursor-pointer hover:opacity-90"
+          style={{
+            borderRadius: '999px',
+            background: ambientEnabled ? 'var(--accent-soft)' : undefined,
+            borderColor: ambientEnabled ? 'var(--accent)' : undefined,
+          }}
+        >
+          {ambientEnabled ? (
+            <AudioLines className="w-4 h-4" style={{ color: 'var(--accent)' }} />
+          ) : (
+            <VolumeX className="w-4 h-4" style={{ color: 'var(--text-secondary)' }} />
+          )}
+        </button>
+
+        <button
+          type="button"
+          onClick={() => {
+            onCopyDeepLink()
+            setLinkCopied(true)
+            window.setTimeout(() => setLinkCopied(false), 1800)
+          }}
+          title={tr(settings.language, 'Derin Linki Kopyala', 'Copy Deep Link')}
+          className="app-card p-2 rounded-full cursor-pointer hover:opacity-90"
+          style={{ borderRadius: '999px' }}
+        >
+          {linkCopied ? (
+            <Check className="w-4 h-4 text-emerald-400" />
+          ) : (
+            <Link2 className="w-4 h-4" style={{ color: 'var(--text-secondary)' }} />
+          )}
         </button>
 
         <button

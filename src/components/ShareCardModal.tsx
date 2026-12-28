@@ -228,6 +228,9 @@ export function ShareCardModal({ open, onClose, city, bundle, settings }: ShareC
 
   return (
     <div
+      role="dialog"
+      aria-modal="true"
+      aria-label="Shareable Weather Card"
       className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-slate-950/70 backdrop-blur-sm"
       onClick={onClose}
     >

@@ -3,6 +3,7 @@ import type {
   ArchiveDailyResponse,
   CityLocation,
   CitySummary,
+  ExtremesCityRow,
   ForecastResponse,
   GridWeatherPoint,
   HazardEvent,
@@ -13,6 +14,7 @@ import type {
   MultiModelResponse,
   PastDayWeather,
   RainViewerData,
+  SoundingLevel,
   TripPlanResult,
   TripWaypoint,
   WeatherBundle,
@@ -791,4 +793,77 @@ export async function fetchNasaEonetEvents(): Promise<HazardEvent[]> {
     })
   }
   return out
+}
+
+const SOUNDING_LEVELS = [1000, 925, 850, 700, 500, 300] as const
+
+export async function fetchSoundingProfile(lat: number, lon: number): Promise<SoundingLevel[]> {
+  const vars = [
+    ...SOUNDING_LEVELS.map((p) => `temperature_${p}hPa`),
+    ...SOUNDING_LEVELS.map((p) => `geopotential_height_${p}hPa`),
+    ...SOUNDING_LEVELS.map((p) => `wind_speed_${p}hPa`),
+    'relative_humidity_850hPa',
+    'relative_humidity_700hPa',
+    'relative_humidity_500hPa',
+  ].join(',')
+  const url = `https://api.open-meteo.com/v1/forecast?latitude=${lat.toFixed(3)}&longitude=${lon.toFixed(3)}&hourly=${vars}&forecast_days=1&timezone=auto`
+  const res = await fetchJson<{ hourly: Record<string, (number | null)[] | string[]> }>(url, 15 * 60 * 1000)
+  const h = res.hourly
+  return SOUNDING_LEVELS.map((p) => ({
+    pressureHpa: p,
+    heightM: Number(((h[`geopotential_height_${p}hPa`]?.[0] as number | null) ?? 0).toFixed(0)),
+    tempC: Number(((h[`temperature_${p}hPa`]?.[0] as number | null) ?? 0).toFixed(1)),
+    windKmh: Number(((h[`wind_speed_${p}hPa`]?.[0] as number | null) ?? 0).toFixed(1)),
+    humidityPct: (h[`relative_humidity_${p}hPa`]?.[0] as number | null) ?? null,
+  }))
+}
+
+const EXTREMES_CITIES: Array<{ name: string; region: string; country: string; lat: number; lon: number }> = [
+  { name: 'İstanbul', region: 'TR', country: 'Türkiye', lat: 41.01, lon: 28.98 },
+  { name: 'Ankara', region: 'TR', country: 'Türkiye', lat: 39.93, lon: 32.86 },
+  { name: 'İzmir', region: 'TR', country: 'Türkiye', lat: 38.42, lon: 27.14 },
+  { name: 'Antalya', region: 'TR', country: 'Türkiye', lat: 36.9, lon: 30.71 },
+  { name: 'Erzurum', region: 'TR', country: 'Türkiye', lat: 39.9, lon: 41.27 },
+  { name: 'Trabzon', region: 'TR', country: 'Türkiye', lat: 41.0, lon: 39.72 },
+  { name: 'Van', region: 'TR', country: 'Türkiye', lat: 38.5, lon: 43.38 },
+  { name: 'Adana', region: 'TR', country: 'Türkiye', lat: 37.0, lon: 35.32 },
+  { name: 'Dubai', region: 'Global', country: 'UAE', lat: 25.2, lon: 55.27 },
+  { name: 'Cairo', region: 'Global', country: 'Egypt', lat: 30.04, lon: 31.24 },
+  { name: 'Singapore', region: 'Global', country: 'SG', lat: 1.35, lon: 103.82 },
+  { name: 'Tokyo', region: 'Global', country: 'Japan', lat: 35.68, lon: 139.65 },
+  { name: 'Sydney', region: 'Global', country: 'Australia', lat: -33.87, lon: 151.21 },
+  { name: 'New York', region: 'Global', country: 'USA', lat: 40.71, lon: -74.01 },
+  { name: 'Rio de Janeiro', region: 'Global', country: 'Brazil', lat: -22.91, lon: -43.17 },
+  { name: 'London', region: 'Global', country: 'UK', lat: 51.51, lon: -0.13 },
+  { name: 'Paris', region: 'Global', country: 'France', lat: 48.86, lon: 2.35 },
+  { name: 'Oslo', region: 'Global', country: 'Norway', lat: 59.91, lon: 10.75 },
+  { name: 'Reykjavik', region: 'Global', country: 'Iceland', lat: 64.15, lon: -21.94 },
+  { name: 'Yakutsk', region: 'Global', country: 'Russia', lat: 62.03, lon: 129.73 },
+  { name: 'Mumbai', region: 'Global', country: 'India', lat: 19.08, lon: 72.88 },
+  { name: 'Cape Town', region: 'Global', country: 'South Africa', lat: -33.92, lon: 18.42 },
+]
+
+export async function fetchGlobalExtremes(): Promise<ExtremesCityRow[]> {
+  const lats = EXTREMES_CITIES.map((c) => c.lat).join(',')
+  const lons = EXTREMES_CITIES.map((c) => c.lon).join(',')
+  const wxUrl = `https://api.open-meteo.com/v1/forecast?latitude=${lats}&longitude=${lons}&current=temperature_2m,wind_speed_10m,precipitation,weather_code&timezone=auto`
+  const aqUrl = `https://air-quality-api.open-meteo.com/v1/air-quality?latitude=${lats}&longitude=${lons}&current=european_aqi&timezone=auto`
+  const [wxRes, aqRes] = await Promise.allSettled([
+    fetchJson<ForecastResponse[]>(wxUrl, 10 * 60 * 1000),
+    fetchJson<Array<{ current?: { european_aqi: number | null } }>>(aqUrl, 15 * 60 * 1000),
+  ])
+  if (wxRes.status === 'rejected') return []
+  const aqArr = aqRes.status === 'fulfilled' ? aqRes.value : []
+  return EXTREMES_CITIES.map((c, i) => {
+    const w = wxRes.value[i]
+    const a = aqArr[i]
+    return {
+      ...c,
+      tempC: w?.current?.temperature_2m ?? 0,
+      windKmh: w?.current?.wind_speed_10m ?? 0,
+      precipMm: w?.current?.precipitation ?? 0,
+      weatherCode: w?.current?.weather_code ?? 0,
+      aqi: a?.current?.european_aqi ?? null,
+    }
+  })
 }

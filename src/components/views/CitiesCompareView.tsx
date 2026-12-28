@@ -1,5 +1,5 @@
-import { useMemo, useState } from 'react'
-import { Check, MapPin, Plus, Search, Trash2, Trophy } from 'lucide-react'
+import { useEffect, useMemo, useState } from 'react'
+import { Check, Flame, Globe2, MapPin, Plus, Search, Trash2, Trophy } from 'lucide-react'
 import {
   Bar,
   BarChart,
@@ -12,8 +12,8 @@ import {
   XAxis,
   YAxis,
 } from 'recharts'
-import { searchCities } from '../../services/weatherApi'
-import type { AppSettings, CityLocation, CitySummary } from '../../types/weather'
+import { fetchGlobalExtremes, searchCities } from '../../services/weatherApi'
+import type { AppSettings, CityLocation, CitySummary, ExtremesCityRow } from '../../types/weather'
 import { tr } from '../../utils/i18n'
 import {
   convertPrecip,
@@ -61,6 +61,19 @@ export function CitiesCompareView({
   )
   const [q, setQ] = useState('')
   const [hits, setHits] = useState<CityLocation[]>([])
+  const [extremes, setExtremes] = useState<ExtremesCityRow[]>([])
+  const [extremesScope, setExtremesScope] = useState<'ALL' | 'TR' | 'Global'>('ALL')
+
+  useEffect(() => {
+    let alive = true
+    fetchGlobalExtremes().then((rows) => { if (alive) setExtremes(rows) }).catch(() => {})
+    return () => { alive = false }
+  }, [])
+
+  const filteredExtremes = useMemo(
+    () => (extremesScope === 'ALL' ? extremes : extremes.filter((r) => r.region === extremesScope)),
+    [extremes, extremesScope],
+  )
 
   const toggleCompare = (id: string) => {
     setSelectedIds((prev) => {
@@ -387,6 +400,82 @@ export function CitiesCompareView({
                 </ResponsiveContainer>
               </div>
             </div>
+          </div>
+        </div>
+      )}
+
+      {/* Global & Türkiye Weather Extremes Leaderboard */}
+      {extremes.length > 0 && (
+        <div className="app-card p-5">
+          <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
+            <div className="flex items-center gap-2">
+              <Flame className="w-5 h-5 text-amber-400" />
+              <div>
+                <h3 className="font-display font-bold text-base" style={{ color: 'var(--text-primary)' }}>
+                  {tr(settings.language, 'Canlı Ekstrem Liderlik Tablosu (22 Şehir)', 'Live Extremes Leaderboard (22 Cities)')}
+                </h3>
+                <p className="text-[11px]" style={{ color: 'var(--text-muted)' }}>
+                  {tr(settings.language, 'Türkiye ve dünya genelinde anlık en sıcak, en soğuk, en rüzgârlı ve en temiz/kirli şehirler.', 'Real-time hottest, coldest, windiest & cleanest cities.')}
+                </p>
+              </div>
+            </div>
+            <div className="inline-flex p-1 rounded-full gap-0.5 text-xs" style={{ background: 'var(--surface-subtle)', border: '1px solid var(--border-color)' }}>
+              {(['ALL', 'TR', 'Global'] as const).map((sc) => (
+                <button
+                  key={sc}
+                  type="button"
+                  onClick={() => setExtremesScope(sc)}
+                  className="px-3 py-1 rounded-full font-semibold cursor-pointer"
+                  style={{
+                    background: extremesScope === sc ? 'var(--accent)' : 'transparent',
+                    color: extremesScope === sc ? 'var(--btn-text)' : 'var(--text-secondary)',
+                  }}
+                >
+                  {sc === 'ALL' ? tr(settings.language, 'Tümü', 'All') : sc}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
+            {[
+              { title: tr(settings.language, 'En Sıcak 3', 'Hottest 3'), color: '#fb923c', rows: [...filteredExtremes].sort((a, b) => b.tempC - a.tempC).slice(0, 3), fmt: (r: ExtremesCityRow) => formatTemp(r.tempC, settings.tempUnit, 1) },
+              { title: tr(settings.language, 'En Soğuk 3', 'Coldest 3'), color: '#38bdf8', rows: [...filteredExtremes].sort((a, b) => a.tempC - b.tempC).slice(0, 3), fmt: (r: ExtremesCityRow) => formatTemp(r.tempC, settings.tempUnit, 1) },
+              { title: tr(settings.language, 'En Rüzgârlı 3', 'Windiest 3'), color: '#a78bfa', rows: [...filteredExtremes].sort((a, b) => b.windKmh - a.windKmh).slice(0, 3), fmt: (r: ExtremesCityRow) => formatWind(r.windKmh, settings.windUnit) },
+              { title: tr(settings.language, 'En Temiz Hava 3', 'Cleanest Air 3'), color: '#10b981', rows: filteredExtremes.filter((r) => r.aqi != null).sort((a, b) => (a.aqi ?? 999) - (b.aqi ?? 999)).slice(0, 3), fmt: (r: ExtremesCityRow) => `AQI ${Math.round(r.aqi ?? 0)}` },
+            ].map((grp) => (
+              <div key={grp.title} className="p-3.5 rounded-2xl" style={{ background: 'var(--surface-subtle)', border: '1px solid var(--border-color)' }}>
+                <div className="flex items-center gap-1 font-bold mb-2" style={{ color: grp.color }}>
+                  <Globe2 className="w-3.5 h-3.5" /> {grp.title}
+                </div>
+                <div className="flex flex-col gap-1.5">
+                  {grp.rows.map((r, idx) => (
+                    <button
+                      key={r.name}
+                      type="button"
+                      onClick={() =>
+                        onSelectCity({
+                          id: `ext-${r.name.toLowerCase()}`,
+                          name: r.name,
+                          country: r.country,
+                          latitude: r.lat,
+                          longitude: r.lon,
+                        })
+                      }
+                      className="flex items-center justify-between gap-2 text-left py-1 px-1.5 rounded-lg cursor-pointer hover:bg-white/5"
+                    >
+                      <span className="truncate" style={{ color: 'var(--text-primary)' }}>
+                        <span className="font-mono-num mr-1.5" style={{ color: 'var(--text-muted)' }}>#{idx + 1}</span>
+                        {r.name}
+                      </span>
+                      <span className="font-mono-num font-bold shrink-0" style={{ color: grp.color }}>
+                        {grp.fmt(r)}
+                      </span>
+                    </button>
+                  ))}
+                </div>
+              </div>
+            ))}
           </div>
         </div>
       )}

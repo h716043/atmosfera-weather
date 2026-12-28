@@ -219,6 +219,9 @@ export function CommandPalette({
 
   return (
     <div
+      role="dialog"
+      aria-modal="true"
+      aria-label="Command Palette"
       className="fixed inset-0 z-[100] flex items-start justify-center pt-[10vh] px-4 bg-slate-950/65 backdrop-blur-sm"
       onClick={onClose}
     >

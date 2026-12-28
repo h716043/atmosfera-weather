@@ -60,6 +60,39 @@ export interface HazardEvent {
   url?: string
 }
 
+export interface SoundingLevel {
+  pressureHpa: number
+  heightM: number
+  tempC: number
+  windKmh: number
+  humidityPct: number | null
+}
+
+export interface DiaryEntry {
+  id: string
+  date: string
+  city: string
+  tempC: number
+  highC: number
+  lowC: number
+  weatherCode: number
+  note: string
+  updatedAt: number
+}
+
+export interface ExtremesCityRow {
+  name: string
+  region: string
+  country: string
+  lat: number
+  lon: number
+  tempC: number
+  windKmh: number
+  precipMm: number
+  weatherCode: number
+  aqi: number | null
+}
+
 export type OverviewWidgetId =
   | 'alerts'
   | 'assistant'

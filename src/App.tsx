@@ -5,6 +5,7 @@ import { Sidebar } from './components/Sidebar'
 import { SkyCanvas } from './components/SkyCanvas'
 import { OverviewView } from './components/views/OverviewView'
 import { useAlertScheduler } from './hooks/useAlertScheduler'
+import { useAmbientSound } from './hooks/useAmbientSound'
 import { useLocalStorage } from './hooks/useLocalStorage'
 import { usePwaInstall } from './hooks/usePwaInstall'
 import { useWeatherData } from './hooks/useWeatherData'
@@ -143,6 +144,59 @@ export function App() {
 
   const scheduler = useAlertScheduler(activeCity, settings, alerts)
   const pwa = usePwaInstall()
+  const ambient = useAmbientSound(
+    bundle?.forecast.current.weather_code ?? 1,
+    bundle?.forecast.current.wind_speed_10m ?? 10,
+  )
+
+  // Read deep link params once on mount (#lat=...&lon=...&name=...&view=...&theme=...)
+  useEffect(() => {
+    const hash = window.location.hash.replace(/^#/, '')
+    if (!hash) return
+    const p = new URLSearchParams(hash)
+    const viewParam = p.get('view') as ViewId | null
+    const themeParam = p.get('theme') as AppSettings['theme'] | null
+    const lat = Number(p.get('lat'))
+    const lon = Number(p.get('lon'))
+    const name = p.get('name')
+    const raf = requestAnimationFrame(() => {
+      if (viewParam && ['overview','charts','heatmap','models','radar','trip','air','astro','energy','specialist','cities','settings'].includes(viewParam)) {
+        setActiveView(viewParam)
+      }
+      if (themeParam && ['dynamic','pro','minimal'].includes(themeParam)) {
+        setSettings((prev) => ({ ...prev, theme: themeParam }))
+      }
+      if (!Number.isNaN(lat) && !Number.isNaN(lon) && Math.abs(lat) <= 90 && Math.abs(lon) <= 180 && p.has('lat')) {
+        const linked: CityLocation = {
+          id: `link-${lat.toFixed(2)}-${lon.toFixed(2)}`,
+          name: name || `${lat.toFixed(2)}, ${lon.toFixed(2)}`,
+          country: '',
+          latitude: lat,
+          longitude: lon,
+        }
+        setTempCity(linked)
+        setActiveCityId(linked.id)
+      }
+    })
+    return () => cancelAnimationFrame(raf)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+
+  // Keep URL hash synchronized cleanly
+  useEffect(() => {
+    const p = new URLSearchParams({
+      lat: activeCity.latitude.toFixed(2),
+      lon: activeCity.longitude.toFixed(2),
+      name: activeCity.name,
+      view: activeView,
+      theme: settings.theme,
+    })
+    window.history.replaceState(null, '', `#${p.toString()}`)
+  }, [activeCity.latitude, activeCity.longitude, activeCity.name, activeView, settings.theme])
+
+  const handleCopyDeepLink = () => {
+    void navigator.clipboard?.writeText(window.location.href).catch(() => {})
+  }
 
   const updateSettings = (patch: Partial<AppSettings>) => {
     setSettings((prev) => ({ ...prev, ...patch }))
@@ -243,6 +297,9 @@ export function App() {
           onOpenCommandPalette={() => setPaletteOpen(true)}
           onOpenShareCard={() => bundle && setShareOpen(true)}
           onOpenZenMode={() => bundle && setZenOpen(true)}
+          ambientEnabled={ambient.enabled}
+          onToggleAmbient={ambient.toggle}
+          onCopyDeepLink={handleCopyDeepLink}
         />
 
         <main className="relative z-10 flex-1 px-4 lg:px-6 pb-8 main-scroll-pad max-w-[1440px] w-full mx-auto">
@@ -409,6 +466,8 @@ export function App() {
             city={activeCity}
             bundle={bundle}
             settings={settings}
+            ambientEnabled={ambient.enabled}
+            onToggleAmbient={ambient.toggle}
           />
         )}
       </Suspense>

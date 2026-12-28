@@ -1,5 +1,5 @@
-import { useMemo, useState } from 'react'
-import { Anchor, Loader2, Plane, Sprout, Waves } from 'lucide-react'
+import { useEffect, useMemo, useState } from 'react'
+import { Anchor, ArrowUpFromLine, Loader2, Plane, Sprout, Waves } from 'lucide-react'
 import {
   Area,
   AreaChart,
@@ -12,8 +12,8 @@ import {
   XAxis,
   YAxis,
 } from 'recharts'
-import { COASTAL_PRESETS, fetchMarine } from '../../services/weatherApi'
-import type { AppSettings, CityLocation, MarineResponse, WeatherBundle } from '../../types/weather'
+import { COASTAL_PRESETS, fetchMarine, fetchSoundingProfile } from '../../services/weatherApi'
+import type { AppSettings, CityLocation, MarineResponse, SoundingLevel, WeatherBundle } from '../../types/weather'
 import { tr } from '../../utils/i18n'
 import {
   computeGdd,
@@ -40,7 +40,7 @@ interface SpecialistViewProps {
   settings: AppSettings
 }
 
-type SpecialistTab = 'marine' | 'agri' | 'aviation'
+type SpecialistTab = 'marine' | 'agri' | 'aviation' | 'sounding'
 
 const tooltipStyle = {
   background: 'var(--chart-tooltip-bg)',
@@ -54,6 +54,22 @@ export function SpecialistView({ city, bundle, settings }: SpecialistViewProps) 
   const [tab, setTab] = useState<SpecialistTab>('marine')
   const [coastalSelection, setCoastalSelection] = useState<{ cityId: string; station: CityLocation; data: MarineResponse | null } | null>(null)
   const [marineLoading, setMarineLoading] = useState(false)
+  const [sounding, setSounding] = useState<SoundingLevel[]>([])
+  const [soundingLoading, setSoundingLoading] = useState(false)
+
+  useEffect(() => {
+    if (tab !== 'sounding') return
+    let alive = true
+    const timer = window.setTimeout(() => { if (alive) setSoundingLoading(true) }, 0)
+    fetchSoundingProfile(city.latitude, city.longitude)
+      .then((res) => { if (alive) setSounding(res) })
+      .catch(() => { if (alive) setSounding([]) })
+      .finally(() => { if (alive) setSoundingLoading(false) })
+    return () => {
+      alive = false
+      window.clearTimeout(timer)
+    }
+  }, [tab, city.latitude, city.longitude])
 
   const { forecast } = bundle
   const h = forecast.hourly
@@ -144,6 +160,7 @@ export function SpecialistView({ city, bundle, settings }: SpecialistViewProps) 
             { id: 'marine', tr: 'Deniz & Rüzgâr', en: 'Marine', Icon: Anchor },
             { id: 'agri', tr: 'Tarım & Toprak', en: 'Agriculture', Icon: Sprout },
             { id: 'aviation', tr: 'Havacılık', en: 'Aviation', Icon: Plane },
+            { id: 'sounding', tr: 'Radyosonde', en: 'Sounding', Icon: ArrowUpFromLine },
           ] as const).map(({ id, tr: tTr, en: tEn, Icon }) => {
             const active = tab === id
             return (
@@ -475,6 +492,86 @@ export function SpecialistView({ city, bundle, settings }: SpecialistViewProps) 
               </div>
             </div>
           </div>
+        </div>
+      )}
+
+      {/* RADIOSONDE / VERTICAL ATMOSPHERE PROFILE */}
+      {tab === 'sounding' && (
+        <div className="flex flex-col gap-4">
+          {soundingLoading ? (
+            <div className="app-card p-14 flex items-center justify-center gap-2 text-sm" style={{ color: 'var(--text-muted)' }}>
+              <Loader2 className="w-5 h-5 animate-spin" style={{ color: 'var(--accent)' }} />
+              1000 → 300 hPa...
+            </div>
+          ) : (
+            <>
+              <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5">
+                {sounding.map((lv) => (
+                  <div key={lv.pressureHpa} className="app-card p-3.5 text-center">
+                    <div className="font-mono-num text-xs font-bold" style={{ color: 'var(--accent)' }}>
+                      {lv.pressureHpa} hPa
+                    </div>
+                    <div className="text-[10px] font-mono-num" style={{ color: 'var(--text-muted)' }}>
+                      ~{lv.heightM} m
+                    </div>
+                    <div className="font-mono-num font-bold text-xl mt-1" style={{ color: lv.tempC <= 0 ? '#38bdf8' : '#fb923c' }}>
+                      {formatTemp(lv.tempC, settings.tempUnit, 1)}
+                    </div>
+                    <div className="text-[10px] font-mono-num mt-0.5" style={{ color: 'var(--text-secondary)' }}>
+                      {formatWind(lv.windKmh, settings.windUnit)}
+                      {lv.humidityPct != null ? ` · %${lv.humidityPct}` : ''}
+                    </div>
+                  </div>
+                ))}
+              </div>
+
+              <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+                <div className="app-card p-5">
+                  <h3 className="font-display font-semibold text-base mb-3" style={{ color: 'var(--text-primary)' }}>
+                    {tr(settings.language, `Dikey Sıcaklık Profili (1000 → 300 hPa · °${settings.tempUnit})`, `Vertical Temperature Profile (°${settings.tempUnit})`)}
+                  </h3>
+                  <div className="h-[300px] w-full">
+                    <ResponsiveContainer width="100%" height="100%">
+                      <LineChart
+                        data={sounding.map((s) => ({
+                          alt: `${(s.heightM / 1000).toFixed(1)} km`,
+                          temp: Number(convertTemp(s.tempC, settings.tempUnit).toFixed(1)),
+                        }))}
+                      >
+                        <CartesianGrid stroke="var(--chart-grid)" strokeDasharray="3 3" />
+                        <XAxis dataKey="alt" tick={{ fill: 'var(--text-muted)', fontSize: 11 }} />
+                        <YAxis width={44} tick={{ fill: 'var(--text-muted)', fontSize: 11 }} unit="°" />
+                        <Tooltip contentStyle={tooltipStyle} />
+                        <Line type="monotone" dataKey="temp" name={tr(settings.language, 'Sıcaklık', 'Temperature')} stroke="#fb923c" strokeWidth={2.6} dot={{ r: 4 }} />
+                      </LineChart>
+                    </ResponsiveContainer>
+                  </div>
+                </div>
+
+                <div className="app-card p-5">
+                  <h3 className="font-display font-semibold text-base mb-3" style={{ color: 'var(--text-primary)' }}>
+                    {tr(settings.language, `İrtifaya Göre Rüzgâr & Jet Akımı (${windUnitLabel(settings.windUnit)})`, `Wind Speed by Altitude (${windUnitLabel(settings.windUnit)})`)}
+                  </h3>
+                  <div className="h-[300px] w-full">
+                    <ResponsiveContainer width="100%" height="100%">
+                      <AreaChart
+                        data={sounding.map((s) => ({
+                          alt: `${(s.heightM / 1000).toFixed(1)} km`,
+                          wind: Number(convertWind(s.windKmh, settings.windUnit).toFixed(1)),
+                        }))}
+                      >
+                        <CartesianGrid stroke="var(--chart-grid)" strokeDasharray="3 3" />
+                        <XAxis dataKey="alt" tick={{ fill: 'var(--text-muted)', fontSize: 11 }} />
+                        <YAxis width={46} tick={{ fill: 'var(--text-muted)', fontSize: 11 }} />
+                        <Tooltip contentStyle={tooltipStyle} />
+                        <Area type="monotone" dataKey="wind" name={tr(settings.language, 'Rüzgâr', 'Wind')} stroke="#22d3ee" fill="#22d3ee" fillOpacity={0.22} strokeWidth={2.5} />
+                      </AreaChart>
+                    </ResponsiveContainer>
+                  </div>
+                </div>
+              </div>
+            </>
+          )}
         </div>
       )}
     </div>
