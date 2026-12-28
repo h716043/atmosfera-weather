@@ -267,6 +267,9 @@ export function App() {
         theme={settings.theme}
         particlesEnabled={settings.particlesEnabled}
         reducedMotion={settings.reducedMotion}
+        sunriseIso={bundle?.forecast.daily.sunrise[0]}
+        sunsetIso={bundle?.forecast.daily.sunset[0]}
+        currentIso={bundle?.forecast.current.time}
       />
 
       <Sidebar
@@ -283,6 +286,7 @@ export function App() {
           activeCity={activeCity}
           savedCities={savedCities}
           timezone={bundle?.forecast.timezone ?? activeCity.timezone}
+          currentTempC={bundle?.forecast.current.temperature_2m ?? null}
           settings={settings}
           alerts={alerts}
           refreshing={refreshing}

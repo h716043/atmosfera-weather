@@ -311,9 +311,11 @@ export function AstroHistoryView({ city, bundle, settings }: AstroHistoryViewPro
         </div>
 
         {loading ? (
-          <div className="flex items-center justify-center gap-2 py-16 text-sm" style={{ color: 'var(--text-muted)' }}>
-            <Loader2 className="w-5 h-5 animate-spin" style={{ color: 'var(--accent)' }} />
-            {tr(settings.language, 'Geçmiş iklim arşiv verileri çekiliyor...', 'Fetching historical climate archive...')}
+          <div className="flex flex-col gap-4 py-2">
+            <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+              {[0, 1, 2, 3].map((k) => <div key={k} className="skeleton-shimmer h-20" />)}
+            </div>
+            <div className="skeleton-shimmer h-[260px] w-full" />
           </div>
         ) : err || !comparison ? (
           <div className="py-12 text-center text-sm" style={{ color: 'var(--text-muted)' }}>
@@ -545,8 +547,11 @@ export function AstroHistoryView({ city, bundle, settings }: AstroHistoryViewPro
         </div>
 
         {climateLoading ? (
-          <div className="py-12 flex items-center justify-center gap-2 text-xs" style={{ color: 'var(--text-muted)' }}>
-            <Loader2 className="w-4 h-4 animate-spin" style={{ color: 'var(--accent)' }} />
+          <div className="flex flex-col gap-3">
+            <div className="flex gap-2">
+              {[0, 1, 2].map((k) => <div key={k} className="skeleton-shimmer h-6 w-20 rounded-full" />)}
+            </div>
+            <div className="skeleton-shimmer h-[260px] w-full" />
           </div>
         ) : (
           <div className="h-[290px] w-full">

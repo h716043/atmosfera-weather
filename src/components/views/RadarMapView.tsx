@@ -137,6 +137,7 @@ export function RadarMapView({ activeCity, savedCities, settings, onSelectCity }
   const [quakes, setQuakes] = useState<HazardEvent[]>([])
   const [eonetEvents, setEonetEvents] = useState<HazardEvent[]>([])
   const [isFullscreen, setIsFullscreen] = useState(false)
+  const [mapZoom, setMapZoom] = useState(6)
   const [gridPoints, setGridPoints] = useState<GridWeatherPoint[]>([])
   const [gridLoading, setGridLoading] = useState(false)
   const [inspected, setInspected] = useState<InspectedPoint | null>(null)
@@ -193,6 +194,7 @@ export function RadarMapView({ activeCity, savedCities, settings, onSelectCity }
     })
 
     mapRef.current = map
+    map.on('zoomend', () => setMapZoom(map.getZoom()))
     window.setTimeout(() => map.invalidateSize(), 150)
 
     return () => {
@@ -259,9 +261,10 @@ export function RadarMapView({ activeCity, savedCities, settings, onSelectCity }
       zIndex: 400,
       maxNativeZoom: 7,
       maxZoom: 14,
+      className: baseStyle === 'dark' || baseStyle === 'satellite' ? 'radar-layer-blend' : '',
       attribution: '&copy; RainViewer',
     }).addTo(map)
-  }, [showRadar, rainData, frameIndex, opacity, frames])
+  }, [showRadar, rainData, frameIndex, opacity, frames, baseStyle])
 
   // Fetch live 5x5 Open-Meteo grid around activeCity
   useEffect(() => {
@@ -416,23 +419,32 @@ export function RadarMapView({ activeCity, savedCities, settings, onSelectCity }
     }
   }, [gridPoints, showTempGrid, showWindGrid, settings.tempUnit, savedCities])
 
-  // Render saved city markers
+  // Render saved city markers (zoom-aware: compact dots when zoomed out to prevent overlap!)
   useEffect(() => {
     const group = cityGroupRef.current
     if (!group) return
     group.clearLayers()
+    const compact = mapZoom <= 4
     for (const c of savedCities) {
       const isCurrent = Math.abs(c.latitude - activeCity.latitude) < 0.05 && Math.abs(c.longitude - activeCity.longitude) < 0.05
-      const icon = L.divIcon({
-        className: 'city-marker-icon',
-        html: `<div style="display:flex;align-items:center;gap:4px;padding:3px 8px;border-radius:999px;background:${isCurrent ? '#0284c7' : 'rgba(15,23,42,0.88)'};color:#fff;font-size:11px;font-weight:600;border:1.5px solid ${isCurrent ? '#fef08a' : 'rgba(255,255,255,0.4)'};box-shadow:0 3px 12px rgba(0,0,0,0.45);white-space:nowrap;">${c.name}</div>`,
-        iconSize: [72, 24],
-        iconAnchor: [36, 12],
-      })
+      const icon = compact && !isCurrent
+        ? L.divIcon({
+            className: 'city-marker-icon',
+            html: `<div title="${c.name}" style="width:10px;height:10px;border-radius:999px;background:#38bdf8;border:2px solid rgba(15,23,42,0.9);box-shadow:0 0 8px rgba(56,189,248,0.8);"></div>`,
+            iconSize: [10, 10],
+            iconAnchor: [5, 5],
+          })
+        : L.divIcon({
+            className: 'city-marker-icon',
+            html: `<div style="display:flex;align-items:center;gap:4px;padding:3px 8px;border-radius:999px;background:${isCurrent ? '#0284c7' : 'rgba(15,23,42,0.88)'};color:#fff;font-size:11px;font-weight:600;border:1.5px solid ${isCurrent ? '#fef08a' : 'rgba(255,255,255,0.4)'};box-shadow:0 3px 12px rgba(0,0,0,0.45);white-space:nowrap;">${c.name}</div>`,
+            iconSize: [72, 24],
+            iconAnchor: [36, 12],
+          })
       const m = L.marker([c.latitude, c.longitude], { icon }).addTo(group)
+      if (compact && !isCurrent) m.bindTooltip(c.name, { direction: 'top', offset: [0, -6] })
       m.on('click', () => onSelectCity(c))
     }
-  }, [savedCities, activeCity, onSelectCity])
+  }, [savedCities, activeCity, onSelectCity, mapZoom])
 
   // Handle fullscreen resize sync
   useEffect(() => {

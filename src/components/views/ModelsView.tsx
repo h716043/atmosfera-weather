@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { GitCompareArrows, Loader2, ShieldCheck } from 'lucide-react'
+import { GitCompareArrows, ShieldCheck } from 'lucide-react'
 import {
   CartesianGrid,
   Legend,
@@ -156,9 +156,11 @@ export function ModelsView({ city, settings }: ModelsViewProps) {
       </div>
 
       {loading ? (
-        <div className="app-card p-16 flex items-center justify-center gap-2 text-sm" style={{ color: 'var(--text-muted)' }}>
-          <Loader2 className="w-5 h-5 animate-spin" style={{ color: 'var(--accent)' }} />
-          ECMWF · GFS · ICON · GEM...
+        <div className="flex flex-col gap-4">
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+            {[0, 1, 2, 3].map((k) => <div key={k} className="skeleton-shimmer h-24" />)}
+          </div>
+          <div className="skeleton-shimmer h-[320px] w-full" />
         </div>
       ) : err || !analysis ? (
         <div className="app-card p-12 text-center text-sm text-red-400">{err ?? 'Unavailable'}</div>

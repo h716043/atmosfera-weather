@@ -1,5 +1,5 @@
-const STATIC_CACHE = 'atmosfera-static-v2'
-const API_CACHE = 'atmosfera-api-v2'
+const STATIC_CACHE = 'atmosfera-static-v3'
+const API_CACHE = 'atmosfera-api-v3'
 
 const SHELL_ASSETS = [
   './',
@@ -68,8 +68,24 @@ self.addEventListener('fetch', (event) => {
     return
   }
 
-  // Cache-first for same-origin static assets; navigation fallback to ./index.html
   if (url.origin === self.location.origin) {
+    // Always fetch latest HTML on page navigation so new deployments show immediately
+    if (request.mode === 'navigate') {
+      event.respondWith(
+        fetch(request)
+          .then((response) => {
+            if (response.ok) {
+              const clone = response.clone()
+              caches.open(STATIC_CACHE).then((cache) => cache.put('./index.html', clone))
+            }
+            return response
+          })
+          .catch(() => caches.match('./index.html')),
+      )
+      return
+    }
+
+    // Cache-first for hashed static assets
     event.respondWith(
       caches.match(request).then((cached) => {
         const networkFetch = fetch(request)
@@ -80,7 +96,7 @@ self.addEventListener('fetch', (event) => {
             }
             return response
           })
-          .catch(() => (request.mode === 'navigate' ? caches.match('./index.html') : cached))
+          .catch(() => cached)
         return cached || networkFetch
       }),
     )

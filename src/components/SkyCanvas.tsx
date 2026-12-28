@@ -9,9 +9,33 @@ interface SkyCanvasProps {
   theme: ThemeStyle
   particlesEnabled: boolean
   reducedMotion: boolean
+  sunriseIso?: string | null
+  sunsetIso?: string | null
+  currentIso?: string | null
 }
 
-function getSkyGradient(mood: string, isDay: boolean): [string, string, string] {
+function isGoldenHour(
+  sunriseIso?: string | null,
+  sunsetIso?: string | null,
+  currentIso?: string | null,
+): boolean {
+  const toMin = (iso?: string | null) => {
+    const m = iso?.match(/T(\d{2}):(\d{2})/)
+    return m ? Number(m[1]) * 60 + Number(m[2]) : null
+  }
+  const sr = toMin(sunriseIso)
+  const ss = toMin(sunsetIso)
+  const now = toMin(currentIso)
+  if (now == null) return false
+  if (sr != null && Math.abs(now - sr) <= 45) return true
+  if (ss != null && Math.abs(now - ss) <= 45) return true
+  return false
+}
+
+function getSkyGradient(mood: string, isDay: boolean, golden: boolean): [string, string, string] {
+  if (golden && mood !== 'thunder') {
+    return ['#1e2952', '#7c3f58', '#d97742']
+  }
   if (!isDay) {
     if (mood === 'thunder') return ['#050711', '#0f172a', '#1e1b4b']
     if (mood === 'rain') return ['#060d1c', '#101f36', '#1e293b']
@@ -47,10 +71,14 @@ export function SkyCanvas({
   theme,
   particlesEnabled,
   reducedMotion,
+  sunriseIso,
+  sunsetIso,
+  currentIso,
 }: SkyCanvasProps) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null)
   const meta = getWmoMeta(weatherCode)
-  const [c0, c1, c2] = getSkyGradient(meta.mood, isDay)
+  const golden = isGoldenHour(sunriseIso, sunsetIso, currentIso)
+  const [c0, c1, c2] = getSkyGradient(meta.mood, isDay, golden)
 
   useEffect(() => {
     if (theme !== 'dynamic' || !particlesEnabled) return

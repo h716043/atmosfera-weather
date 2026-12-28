@@ -587,71 +587,83 @@ export function OverviewView({
         </div>
       )}
 
-      {/* Customizable Widgets Stream */}
-      <div className="flex flex-col gap-4">
-        {normalizedOrder.map((id, i) => {
-          const isHidden = layout.hidden.includes(id)
-          if (isHidden && !editing) return null
-          const content = renderWidget(id)
-          if (!content && !editing) return null
-
-          if (!editing) {
-            return <div key={id}>{content}</div>
-          }
-
-          return (
-            <div
-              key={id}
-              draggable
-              onDragStart={() => setDragId(id)}
-              onDragOver={(e) => e.preventDefault()}
-              onDrop={() => handleDrop(id)}
-              className="rounded-3xl p-2 transition-all"
-              style={{
-                border: '1.5px dashed var(--border-strong)',
-                background: dragId === id ? 'var(--accent-soft)' : 'rgba(15,23,42,0.12)',
-                opacity: isHidden ? 0.55 : 1,
-              }}
-            >
-              <div className="flex items-center justify-between px-2 pb-2 text-xs">
-                <span className="flex items-center gap-1.5 font-semibold cursor-grab" style={{ color: 'var(--text-primary)' }}>
-                  <GripVertical className="w-4 h-4" style={{ color: 'var(--accent)' }} />
-                  {tr(settings.language, WIDGET_NAMES[id].tr, WIDGET_NAMES[id].en)}
-                </span>
-                <div className="flex items-center gap-1">
-                  <button
-                    type="button"
-                    disabled={i === 0}
-                    onClick={() => moveItem(id, -1)}
-                    className="app-pill p-1 rounded-lg cursor-pointer disabled:opacity-35"
-                    aria-label="Move up"
-                  >
-                    <ArrowUp className="w-3.5 h-3.5" />
-                  </button>
-                  <button
-                    type="button"
-                    disabled={i === normalizedOrder.length - 1}
-                    onClick={() => moveItem(id, 1)}
-                    className="app-pill p-1 rounded-lg cursor-pointer disabled:opacity-35"
-                    aria-label="Move down"
-                  >
-                    <ArrowDown className="w-3.5 h-3.5" />
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => toggleHide(id)}
-                    className="app-pill p-1 rounded-lg cursor-pointer"
-                    aria-label={isHidden ? 'Show widget' : 'Hide widget'}
-                  >
-                    {isHidden ? <EyeOff className="w-3.5 h-3.5 text-amber-400" /> : <Eye className="w-3.5 h-3.5 text-emerald-400" />}
-                  </button>
+      {/* Customizable Widgets Stream (2-column Bento pairing in view mode!) */}
+      {editing ? (
+        <div className="flex flex-col gap-4">
+          {normalizedOrder.map((id, i) => {
+            const isHidden = layout.hidden.includes(id)
+            const content = renderWidget(id)
+            return (
+              <div
+                key={id}
+                draggable
+                onDragStart={() => setDragId(id)}
+                onDragOver={(e) => e.preventDefault()}
+                onDrop={() => handleDrop(id)}
+                className="rounded-3xl p-2 transition-all"
+                style={{
+                  border: '1.5px dashed var(--border-strong)',
+                  background: dragId === id ? 'var(--accent-soft)' : 'rgba(15,23,42,0.12)',
+                  opacity: isHidden ? 0.55 : 1,
+                }}
+              >
+                <div className="flex items-center justify-between px-2 pb-2 text-xs">
+                  <span className="flex items-center gap-1.5 font-semibold cursor-grab" style={{ color: 'var(--text-primary)' }}>
+                    <GripVertical className="w-4 h-4" style={{ color: 'var(--accent)' }} />
+                    {tr(settings.language, WIDGET_NAMES[id].tr, WIDGET_NAMES[id].en)}
+                  </span>
+                  <div className="flex items-center gap-1">
+                    <button
+                      type="button"
+                      disabled={i === 0}
+                      onClick={() => moveItem(id, -1)}
+                      className="app-pill p-1 rounded-lg cursor-pointer disabled:opacity-35"
+                      aria-label="Move up"
+                    >
+                      <ArrowUp className="w-3.5 h-3.5" />
+                    </button>
+                    <button
+                      type="button"
+                      disabled={i === normalizedOrder.length - 1}
+                      onClick={() => moveItem(id, 1)}
+                      className="app-pill p-1 rounded-lg cursor-pointer disabled:opacity-35"
+                      aria-label="Move down"
+                    >
+                      <ArrowDown className="w-3.5 h-3.5" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => toggleHide(id)}
+                      className="app-pill p-1 rounded-lg cursor-pointer"
+                      aria-label={isHidden ? 'Show widget' : 'Hide widget'}
+                    >
+                      {isHidden ? <EyeOff className="w-3.5 h-3.5 text-amber-400" /> : <Eye className="w-3.5 h-3.5 text-emerald-400" />}
+                    </button>
+                  </div>
                 </div>
+                {content && <div className="pointer-events-none">{content}</div>}
               </div>
-              {content && <div className="pointer-events-none">{content}</div>}
-            </div>
-          )
-        })}
-      </div>
+            )
+          })}
+        </div>
+      ) : (
+        <div className="grid grid-cols-1 xl:grid-cols-12 gap-4">
+          {normalizedOrder.map((id) => {
+            if (layout.hidden.includes(id)) return null
+            const content = renderWidget(id)
+            if (!content) return null
+            const spanClass =
+              id === 'wind' || id === 'metrics' || id === 'sun' || id === 'moon'
+                ? 'xl:col-span-6'
+                : 'xl:col-span-12'
+            return (
+              <div key={id} className={spanClass}>
+                {content}
+              </div>
+            )
+          })}
+        </div>
+      )}
     </div>
   )
 }

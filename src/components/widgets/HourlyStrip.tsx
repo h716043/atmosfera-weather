@@ -35,14 +35,14 @@ export function HourlyStrip({ hourly, currentIso, settings }: HourlyStripProps) 
   const span = Math.max(1, maxT - minT)
 
   const sparkW = 1000
-  const sparkH = 44
-  const points = items
-    .map((d, idx) => {
-      const x = (idx / Math.max(1, items.length - 1)) * sparkW
-      const y = sparkH - 6 - ((d.temp - minT) / span) * (sparkH - 12)
-      return `${x.toFixed(1)},${y.toFixed(1)}`
-    })
-    .join(' ')
+  const sparkH = 56
+  const coords = items.map((d, idx) => {
+    const x = (idx / Math.max(1, items.length - 1)) * sparkW
+    const y = sparkH - 12 - ((d.temp - minT) / span) * (sparkH - 22)
+    return { x, y, temp: d.temp }
+  })
+  const points = coords.map((p) => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(' ')
+  const areaPath = `M 0,${sparkH} L ${coords.map((p) => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(' L ')} L ${sparkW},${sparkH} Z`
 
   return (
     <div className="app-card p-5">
@@ -67,16 +67,21 @@ export function HourlyStrip({ hourly, currentIso, settings }: HourlyStripProps) 
         </span>
       </div>
 
-      {/* Sparkline */}
-      <div className="w-full mb-3 opacity-80">
-        <svg viewBox={`0 0 ${sparkW} ${sparkH}`} preserveAspectRatio="none" className="w-full h-9">
+      {/* Gradient Area Sparkline */}
+      <div className="w-full mb-3">
+        <svg viewBox={`0 0 ${sparkW} ${sparkH}`} preserveAspectRatio="none" className="w-full h-12 overflow-visible">
           <defs>
             <linearGradient id="sparkLine" x1="0" y1="0" x2="1" y2="0">
               <stop offset="0%" stopColor={getTempColor(items[0]?.temp ?? 15)} />
               <stop offset="50%" stopColor={getTempColor(items[Math.floor(items.length / 2)]?.temp ?? 15)} />
               <stop offset="100%" stopColor={getTempColor(items[items.length - 1]?.temp ?? 15)} />
             </linearGradient>
+            <linearGradient id="sparkArea" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stopColor={getTempColor(items[Math.floor(items.length / 2)]?.temp ?? 15)} stopOpacity="0.30" />
+              <stop offset="100%" stopColor={getTempColor(items[Math.floor(items.length / 2)]?.temp ?? 15)} stopOpacity="0.01" />
+            </linearGradient>
           </defs>
+          <path d={areaPath} fill="url(#sparkArea)" />
           <polyline
             fill="none"
             stroke="url(#sparkLine)"
@@ -85,6 +90,9 @@ export function HourlyStrip({ hourly, currentIso, settings }: HourlyStripProps) 
             strokeLinejoin="round"
             points={points}
           />
+          {coords.filter((_, i) => i === 0 || i % 6 === 0 || i === coords.length - 1).map((p, i) => (
+            <circle key={i} cx={p.x} cy={p.y} r="4.5" fill={getTempColor(p.temp)} stroke="var(--surface-strong)" strokeWidth="2" />
+          ))}
         </svg>
       </div>
 

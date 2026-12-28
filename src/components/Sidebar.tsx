@@ -76,14 +76,23 @@ export function Sidebar({ activeView, onSelect, lang, theme, onThemeChange, aler
                     key={id}
                     type="button"
                     onClick={() => onSelect(id)}
-                    className="flex items-center justify-between gap-2 w-full px-3 py-2.5 rounded-xl text-[13.5px] font-medium transition-all cursor-pointer text-left"
+                    className="relative flex items-center justify-between gap-2 w-full px-3 py-2.5 rounded-xl text-[13.5px] font-medium transition-all cursor-pointer text-left"
                     style={{
                       background: active ? 'var(--accent-soft)' : 'transparent',
                       color: active ? 'var(--accent)' : 'var(--text-secondary)',
                       border: active ? '1px solid var(--border-strong)' : '1px solid transparent',
                     }}
                   >
-                    <span className="flex items-center gap-2.5 min-w-0">
+                    {active && (
+                      <span
+                        className="absolute start-0 top-1/2 -translate-y-1/2 w-1 h-5 rounded-full"
+                        style={{
+                          background: 'var(--accent)',
+                          boxShadow: '0 0 10px var(--accent)',
+                        }}
+                      />
+                    )}
+                    <span className="flex items-center gap-2.5 min-w-0 ps-1">
                       <Icon className="w-4 h-4 shrink-0" />
                       <span className="truncate">{label}</span>
                     </span>
