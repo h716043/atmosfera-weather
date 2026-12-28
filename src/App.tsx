@@ -1,0 +1,419 @@
+import { Suspense, lazy, useEffect, useMemo, useState } from 'react'
+import { AlertCircle, CloudOff, Loader2, RefreshCw } from 'lucide-react'
+import { Header } from './components/Header'
+import { Sidebar } from './components/Sidebar'
+import { SkyCanvas } from './components/SkyCanvas'
+import { OverviewView } from './components/views/OverviewView'
+import { useAlertScheduler } from './hooks/useAlertScheduler'
+import { useLocalStorage } from './hooks/useLocalStorage'
+import { usePwaInstall } from './hooks/usePwaInstall'
+import { useWeatherData } from './hooks/useWeatherData'
+import { DEFAULT_CITIES, clearWeatherCache } from './services/weatherApi'
+import type { AppSettings, CityLocation, NotificationSchedule, ViewId } from './types/weather'
+import { getLangMeta, tr } from './utils/i18n'
+import { computeAlerts } from './utils/recommendations'
+
+const ChartsView = lazy(() => import('./components/views/ChartsView').then((m) => ({ default: m.ChartsView })))
+const HeatmapView = lazy(() => import('./components/views/HeatmapView').then((m) => ({ default: m.HeatmapView })))
+const ModelsView = lazy(() => import('./components/views/ModelsView').then((m) => ({ default: m.ModelsView })))
+const RadarMapView = lazy(() => import('./components/views/RadarMapView').then((m) => ({ default: m.RadarMapView })))
+const TripPlannerView = lazy(() => import('./components/views/TripPlannerView').then((m) => ({ default: m.TripPlannerView })))
+const AirQualityView = lazy(() => import('./components/views/AirQualityView').then((m) => ({ default: m.AirQualityView })))
+const AstroHistoryView = lazy(() => import('./components/views/AstroHistoryView').then((m) => ({ default: m.AstroHistoryView })))
+const EnergyView = lazy(() => import('./components/views/EnergyView').then((m) => ({ default: m.EnergyView })))
+const SpecialistView = lazy(() => import('./components/views/SpecialistView').then((m) => ({ default: m.SpecialistView })))
+const CitiesCompareView = lazy(() => import('./components/views/CitiesCompareView').then((m) => ({ default: m.CitiesCompareView })))
+const SettingsView = lazy(() => import('./components/views/SettingsView').then((m) => ({ default: m.SettingsView })))
+const CommandPalette = lazy(() => import('./components/CommandPalette').then((m) => ({ default: m.CommandPalette })))
+const ShareCardModal = lazy(() => import('./components/ShareCardModal').then((m) => ({ default: m.ShareCardModal })))
+const ZenModeOverlay = lazy(() => import('./components/ZenModeOverlay').then((m) => ({ default: m.ZenModeOverlay })))
+
+const DEFAULT_SCHEDULE: NotificationSchedule = {
+  enabled: true,
+  intervalMinutes: 60,
+  cooldownMinutes: 180,
+  quietHoursEnabled: true,
+  quietStartHour: 23,
+  quietEndHour: 7,
+}
+
+const DEFAULT_SETTINGS: AppSettings = {
+  theme: 'dynamic',
+  language: 'tr',
+  tempUnit: 'C',
+  windUnit: 'kmh',
+  pressureUnit: 'hPa',
+  distanceUnit: 'km',
+  precipUnit: 'mm',
+  timeFormat: '24h',
+  particlesEnabled: true,
+  reducedMotion: false,
+  skinType: 3,
+  alerts: {
+    enabled: true,
+    highTempC: 32,
+    lowTempC: 2,
+    highWindKmh: 45,
+    rainProbPct: 65,
+    highUv: 6,
+    highAqi: 55,
+    browserNotifications: false,
+    schedule: DEFAULT_SCHEDULE,
+  },
+}
+
+function ViewFallback() {
+  return (
+    <div className="app-card p-16 mt-4 flex items-center justify-center">
+      <Loader2 className="w-7 h-7 animate-spin" style={{ color: 'var(--accent)' }} />
+    </div>
+  )
+}
+
+export function App() {
+  const [rawSettings, setSettings] = useLocalStorage<AppSettings>('atmosfera-settings-v1', DEFAULT_SETTINGS)
+  const settings = useMemo<AppSettings>(
+    () => ({
+      ...DEFAULT_SETTINGS,
+      ...rawSettings,
+      alerts: {
+        ...DEFAULT_SETTINGS.alerts,
+        ...rawSettings?.alerts,
+        schedule: {
+          ...DEFAULT_SCHEDULE,
+          ...rawSettings?.alerts?.schedule,
+        },
+      },
+    }),
+    [rawSettings],
+  )
+  const [savedCities, setSavedCities] = useLocalStorage<CityLocation[]>('atmosfera-cities-v1', DEFAULT_CITIES)
+  const [activeCityId, setActiveCityId] = useLocalStorage<string>('atmosfera-active-city-v1', DEFAULT_CITIES[0].id)
+  const [tempCity, setTempCity] = useState<CityLocation | null>(null)
+  const [activeView, setActiveView] = useState<ViewId>('overview')
+  const [paletteOpen, setPaletteOpen] = useState(false)
+  const [shareOpen, setShareOpen] = useState(false)
+  const [zenOpen, setZenOpen] = useState(false)
+
+  const activeCity = useMemo(() => {
+    if (tempCity && tempCity.id === activeCityId) return tempCity
+    return savedCities.find((c) => c.id === activeCityId) ?? savedCities[0] ?? DEFAULT_CITIES[0]
+  }, [tempCity, savedCities, activeCityId])
+
+  const { bundle, summaries, loading, refreshing, error, refreshAll } = useWeatherData(activeCity, savedCities)
+
+  useEffect(() => {
+    const root = document.documentElement
+    root.classList.add('theme-switching')
+    root.setAttribute('data-theme', settings.theme)
+    const raf1 = requestAnimationFrame(() => {
+      requestAnimationFrame(() => root.classList.remove('theme-switching'))
+    })
+    return () => {
+      cancelAnimationFrame(raf1)
+      root.classList.remove('theme-switching')
+    }
+  }, [settings.theme])
+
+  useEffect(() => {
+    const meta = getLangMeta(settings.language)
+    document.documentElement.lang = meta.code
+    document.documentElement.dir = meta.dir
+  }, [settings.language])
+
+  useEffect(() => {
+    window.scrollTo({ top: 0, behavior: 'instant' })
+  }, [activeView])
+
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault()
+        setPaletteOpen((v) => !v)
+      }
+    }
+    window.addEventListener('keydown', onKeyDown)
+    return () => window.removeEventListener('keydown', onKeyDown)
+  }, [])
+
+  const alerts = useMemo(() => {
+    if (!bundle) return []
+    return computeAlerts(bundle.forecast, bundle.airQuality, settings.alerts, settings.language)
+  }, [bundle, settings.alerts, settings.language])
+
+  const scheduler = useAlertScheduler(activeCity, settings, alerts)
+  const pwa = usePwaInstall()
+
+  const updateSettings = (patch: Partial<AppSettings>) => {
+    setSettings((prev) => ({ ...prev, ...patch }))
+  }
+
+  const handleSelectCity = (city: CityLocation) => {
+    const existing = savedCities.find(
+      (c) => Math.abs(c.latitude - city.latitude) < 0.05 && Math.abs(c.longitude - city.longitude) < 0.05,
+    )
+    if (existing) {
+      setTempCity(null)
+      setActiveCityId(existing.id)
+    } else {
+      setTempCity(city)
+      setActiveCityId(city.id)
+    }
+    if (activeView === 'cities') setActiveView('overview')
+  }
+
+  const handleAddCity = (city: CityLocation) => {
+    const exists = savedCities.some(
+      (c) => Math.abs(c.latitude - city.latitude) < 0.05 && Math.abs(c.longitude - city.longitude) < 0.05,
+    )
+    if (!exists) setSavedCities((prev) => [...prev, city])
+    setTempCity(null)
+    setActiveCityId(city.id)
+  }
+
+  const handleToggleSaveCity = (city: CityLocation) => {
+    const exists = savedCities.some(
+      (c) => Math.abs(c.latitude - city.latitude) < 0.05 && Math.abs(c.longitude - city.longitude) < 0.05,
+    )
+    if (exists) {
+      if (savedCities.length > 1) {
+        const next = savedCities.filter(
+          (c) => !(Math.abs(c.latitude - city.latitude) < 0.05 && Math.abs(c.longitude - city.longitude) < 0.05),
+        )
+        setSavedCities(next)
+        if (activeCity.id === city.id) setActiveCityId(next[0].id)
+      }
+    } else {
+      setSavedCities((prev) => [...prev, city])
+      setTempCity(null)
+    }
+  }
+
+  const handleRemoveCity = (id: string) => {
+    if (savedCities.length <= 1) return
+    const next = savedCities.filter((c) => c.id !== id)
+    setSavedCities(next)
+    if (activeCityId === id) setActiveCityId(next[0].id)
+  }
+
+  const handleResetAll = () => {
+    clearWeatherCache()
+    setSettings(DEFAULT_SETTINGS)
+    setSavedCities(DEFAULT_CITIES)
+    setTempCity(null)
+    setActiveCityId(DEFAULT_CITIES[0].id)
+  }
+
+  return (
+    <div className="min-h-screen flex relative">
+      <SkyCanvas
+        weatherCode={bundle?.forecast.current.weather_code ?? 1}
+        isDay={(bundle?.forecast.current.is_day ?? 1) === 1}
+        windSpeedKmh={bundle?.forecast.current.wind_speed_10m ?? 10}
+        theme={settings.theme}
+        particlesEnabled={settings.particlesEnabled}
+        reducedMotion={settings.reducedMotion}
+      />
+
+      <Sidebar
+        activeView={activeView}
+        onSelect={setActiveView}
+        lang={settings.language}
+        theme={settings.theme}
+        onThemeChange={(theme) => updateSettings({ theme })}
+        alertCount={alerts.length}
+      />
+
+      <div className="flex-1 min-w-0 flex flex-col">
+        <Header
+          activeCity={activeCity}
+          savedCities={savedCities}
+          timezone={bundle?.forecast.timezone ?? activeCity.timezone}
+          settings={settings}
+          alerts={alerts}
+          refreshing={refreshing}
+          canInstallPwa={pwa.canInstall}
+          isOnline={pwa.isOnline}
+          onInstallPwa={() => void pwa.promptInstall()}
+          onSelectCity={handleSelectCity}
+          onToggleSaveCity={handleToggleSaveCity}
+          onUpdateSettings={updateSettings}
+          onRefresh={() => void refreshAll()}
+          onNavigate={setActiveView}
+          onOpenCommandPalette={() => setPaletteOpen(true)}
+          onOpenShareCard={() => bundle && setShareOpen(true)}
+          onOpenZenMode={() => bundle && setZenOpen(true)}
+        />
+
+        <main className="relative z-10 flex-1 px-4 lg:px-6 pb-8 main-scroll-pad max-w-[1440px] w-full mx-auto">
+          {loading && !bundle ? (
+            <div className="app-card p-16 mt-6 flex flex-col items-center justify-center gap-3">
+              <Loader2 className="w-8 h-8 animate-spin" style={{ color: 'var(--accent)' }} />
+              <div className="font-display font-semibold text-base" style={{ color: 'var(--text-primary)' }}>
+                {tr(settings.language, `${activeCity.name} verileri yükleniyor...`, `Loading telemetry for ${activeCity.name}...`)}
+              </div>
+              <div className="text-xs" style={{ color: 'var(--text-muted)' }}>
+                Open-Meteo · Copernicus Air Quality · Marine API
+              </div>
+            </div>
+          ) : error && !bundle ? (
+            <div className="app-card p-12 mt-6 flex flex-col items-center justify-center text-center gap-3">
+              <CloudOff className="w-10 h-10 text-red-400" />
+              <h2 className="font-display font-bold text-lg" style={{ color: 'var(--text-primary)' }}>
+                {tr(settings.language, 'Hava durumu verilerine ulaşılamadı', 'Could not load weather data')}
+              </h2>
+              <p className="text-xs max-w-md flex items-center gap-1.5" style={{ color: 'var(--text-muted)' }}>
+                <AlertCircle className="w-4 h-4 shrink-0" />
+                {error}
+              </p>
+              <button
+                type="button"
+                onClick={() => void refreshAll()}
+                className="inline-flex items-center gap-2 px-5 py-2 rounded-full text-xs font-semibold cursor-pointer mt-2"
+                style={{ background: 'var(--accent)', color: 'var(--btn-text)' }}
+              >
+                <RefreshCw className="w-3.5 h-3.5" />
+                {tr(settings.language, 'Tekrar Dene', 'Try Again')}
+              </button>
+            </div>
+          ) : (
+            <Suspense fallback={<ViewFallback />}>
+              {activeView === 'overview' && bundle && (
+                <OverviewView
+                  city={activeCity}
+                  bundle={bundle}
+                  settings={settings}
+                  alerts={alerts}
+                  onNavigate={setActiveView}
+                  onOpenShareCard={() => setShareOpen(true)}
+                />
+              )}
+
+              {activeView === 'charts' && bundle && (
+                <ChartsView city={activeCity} bundle={bundle} settings={settings} />
+              )}
+
+              {activeView === 'heatmap' && bundle && (
+                <HeatmapView city={activeCity} bundle={bundle} settings={settings} />
+              )}
+
+              {activeView === 'models' && (
+                <ModelsView city={activeCity} settings={settings} />
+              )}
+
+              {activeView === 'radar' && (
+                <RadarMapView
+                  activeCity={activeCity}
+                  savedCities={savedCities}
+                  settings={settings}
+                  onSelectCity={handleSelectCity}
+                />
+              )}
+
+              {activeView === 'trip' && (
+                <TripPlannerView
+                  activeCity={activeCity}
+                  savedCities={savedCities}
+                  settings={settings}
+                />
+              )}
+
+              {activeView === 'air' && bundle && (
+                <AirQualityView
+                  city={activeCity}
+                  bundle={bundle}
+                  settings={settings}
+                  onUpdateSettings={updateSettings}
+                />
+              )}
+
+              {activeView === 'astro' && bundle && (
+                <AstroHistoryView city={activeCity} bundle={bundle} settings={settings} />
+              )}
+
+              {activeView === 'energy' && bundle && (
+                <EnergyView city={activeCity} bundle={bundle} settings={settings} />
+              )}
+
+              {activeView === 'specialist' && bundle && (
+                <SpecialistView city={activeCity} bundle={bundle} settings={settings} />
+              )}
+
+              {activeView === 'cities' && (
+                <CitiesCompareView
+                  activeCity={activeCity}
+                  savedCities={savedCities}
+                  summaries={summaries}
+                  settings={settings}
+                  onSelectCity={handleSelectCity}
+                  onAddCity={handleAddCity}
+                  onRemoveCity={handleRemoveCity}
+                />
+              )}
+
+              {activeView === 'settings' && (
+                <SettingsView
+                  city={activeCity}
+                  bundle={bundle}
+                  settings={settings}
+                  alerts={alerts}
+                  alertLog={scheduler.alertLog}
+                  lastCheckAt={scheduler.lastCheckAt}
+                  nextCheckAt={scheduler.nextCheckAt}
+                  isQuietNow={scheduler.isQuietNow}
+                  notificationPermission={scheduler.permission}
+                  canInstallPwa={pwa.canInstall}
+                  pwaInstalled={pwa.installed}
+                  isIos={pwa.isIos}
+                  onInstallPwa={() => void pwa.promptInstall()}
+                  onRunCheckNow={scheduler.runCheckNow}
+                  onRequestPermission={scheduler.requestPermission}
+                  onClearAlertLog={scheduler.clearLog}
+                  onUpdateSettings={updateSettings}
+                  onResetAll={handleResetAll}
+                />
+              )}
+            </Suspense>
+          )}
+        </main>
+      </div>
+
+      <Suspense fallback={null}>
+        {paletteOpen && (
+          <CommandPalette
+            open={paletteOpen}
+            onClose={() => setPaletteOpen(false)}
+            savedCities={savedCities}
+            settings={settings}
+            onSelectCity={handleSelectCity}
+            onNavigate={setActiveView}
+            onUpdateSettings={updateSettings}
+            onOpenShareCard={() => bundle && setShareOpen(true)}
+            onOpenZenMode={() => bundle && setZenOpen(true)}
+            onRefresh={() => void refreshAll()}
+          />
+        )}
+        {shareOpen && bundle && (
+          <ShareCardModal
+            open={shareOpen}
+            onClose={() => setShareOpen(false)}
+            city={activeCity}
+            bundle={bundle}
+            settings={settings}
+          />
+        )}
+        {zenOpen && bundle && (
+          <ZenModeOverlay
+            open={zenOpen}
+            onClose={() => setZenOpen(false)}
+            city={activeCity}
+            bundle={bundle}
+            settings={settings}
+          />
+        )}
+      </Suspense>
+    </div>
+  )
+}
+
+export default App
