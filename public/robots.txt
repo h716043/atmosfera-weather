@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://hava.yildizhanpos.com/sitemap.xml

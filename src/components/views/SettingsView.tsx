@@ -6,6 +6,7 @@ import {
   Download,
   Moon,
   Palette,
+  Printer,
   RotateCcw,
   Sliders,
   Smartphone,
@@ -728,6 +729,14 @@ export function SettingsView({
           >
             <Download className="w-3.5 h-3.5" />
             {tr(settings.language, 'Tam JSON Raporu İndir', 'Export Full JSON')}
+          </button>
+          <button
+            type="button"
+            onClick={() => window.print()}
+            className="app-pill inline-flex items-center gap-1.5 px-4 py-2 rounded-full text-xs font-semibold cursor-pointer"
+          >
+            <Printer className="w-3.5 h-3.5" />
+            {tr(settings.language, 'Rapor Yazdır / PDF', 'Print / Save PDF')}
           </button>
         </div>
 

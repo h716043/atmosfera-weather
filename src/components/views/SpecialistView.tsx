@@ -33,6 +33,7 @@ import {
   getWindDirectionLabel,
   windUnitLabel,
 } from '../../utils/units'
+import { InfoTip } from '../widgets/InfoTip'
 
 interface SpecialistViewProps {
   city: CityLocation
@@ -262,7 +263,10 @@ export function SpecialistView({ city, bundle, settings }: SpecialistViewProps) 
                 </div>
 
                 <div className="app-card p-4 col-span-2 lg:col-span-1">
-                  <div className="text-[11px] uppercase" style={{ color: 'var(--text-muted)' }}>{tr(settings.language, 'Beaufort Ölçeği', 'Beaufort Scale')}</div>
+                  <div className="flex items-center gap-1 text-[11px] uppercase" style={{ color: 'var(--text-muted)' }}>
+                    {tr(settings.language, 'Beaufort Ölçeği', 'Beaufort Scale')}
+                    <InfoTip text={tr(settings.language, 'Rüzgârın deniz ve kara üzerindeki etkisini 0 (sakin) ile 12 (kasırga) arasında ölçer.', 'Measures wind force from 0 (calm) to 12 (hurricane).')} />
+                  </div>
                   <div className="font-mono-num font-bold text-2xl mt-1" style={{ color: beaufort.color }}>
                     Bft {beaufort.scale}
                   </div>
@@ -307,7 +311,10 @@ export function SpecialistView({ city, bundle, settings }: SpecialistViewProps) 
         <div className="flex flex-col gap-4">
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
             <div className="app-card p-4">
-              <div className="text-[11px] uppercase" style={{ color: 'var(--text-muted)' }}>ET₀ {tr(settings.language, 'Buharlaşma', 'Evapotranspiration')}</div>
+              <div className="flex items-center gap-1 text-[11px] uppercase" style={{ color: 'var(--text-muted)' }}>
+                ET₀ {tr(settings.language, 'Buharlaşma', 'Evapotranspiration')}
+                <InfoTip text={tr(settings.language, 'Bir günde toprak ve bitkiden atmosfere buharlaşan referans su miktarıdır (mm). Yüksek değer sulama ihtiyacını artırır.', 'Reference daily water evaporation from soil and plants (mm). Higher values mean greater irrigation need.')} />
+              </div>
               <div className="font-mono-num font-bold text-2xl mt-1" style={{ color: 'var(--text-primary)' }}>
                 {et0Today.toFixed(2)} mm
               </div>
@@ -319,7 +326,10 @@ export function SpecialistView({ city, bundle, settings }: SpecialistViewProps) 
             </div>
 
             <div className="app-card p-4">
-              <div className="text-[11px] uppercase" style={{ color: 'var(--text-muted)' }}>VPD ({tr(settings.language, 'Buhar Basıncı Açığı', 'Vapor Deficit')})</div>
+              <div className="flex items-center gap-1 text-[11px] uppercase" style={{ color: 'var(--text-muted)' }}>
+                VPD ({tr(settings.language, 'Buhar Basıncı Açığı', 'Vapor Deficit')})
+                <InfoTip text={tr(settings.language, 'Havanın ne kadar nem çekebileceğini ölçer. Bitkiler için ideal büyüme aralığı 0.4–1.2 kPa’dır.', 'Measures air drying power. Optimal plant growth range is 0.4–1.2 kPa.')} />
+              </div>
               <div className="font-mono-num font-bold text-2xl mt-1 text-emerald-400">
                 {vpdNow.toFixed(2)} kPa
               </div>
@@ -331,7 +341,10 @@ export function SpecialistView({ city, bundle, settings }: SpecialistViewProps) 
             </div>
 
             <div className="app-card p-4">
-              <div className="text-[11px] uppercase" style={{ color: 'var(--text-muted)' }}>GDD ({tr(settings.language, 'Büyüme Derece Gün', 'Growing Degree Day')})</div>
+              <div className="flex items-center gap-1 text-[11px] uppercase" style={{ color: 'var(--text-muted)' }}>
+                GDD ({tr(settings.language, 'Büyüme Derece Gün', 'Growing Degree Day')})
+                <InfoTip text={tr(settings.language, '10°C üzerindeki biriken ısı enerjisini gösterir; tarımda ekin gelişim hızını takip etmek için kullanılır.', 'Accumulated heat units above 10°C used to track crop growth stages.')} />
+              </div>
               <div className="font-mono-num font-bold text-2xl mt-1 text-amber-400">
                 {gddToday.toFixed(1)}
               </div>
@@ -411,7 +424,10 @@ export function SpecialistView({ city, bundle, settings }: SpecialistViewProps) 
 
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
             <div className="app-card p-4">
-              <div className="text-[11px] uppercase" style={{ color: 'var(--text-muted)' }}>{tr(settings.language, 'Bulut Tabanı (LCL)', 'Cloud Base (LCL)')}</div>
+              <div className="flex items-center gap-1 text-[11px] uppercase" style={{ color: 'var(--text-muted)' }}>
+                {tr(settings.language, 'Bulut Tabanı (LCL)', 'Cloud Base (LCL)')}
+                <InfoTip text={tr(settings.language, 'Sıcaklık ve çiy noktasından hesaplanan yaklaşık bulut oluşum yüksekliği (Lifted Condensation Level).', 'Estimated height where rising air cools to condensation and forms cloud bases.')} />
+              </div>
               <div className="font-mono-num font-bold text-2xl mt-1" style={{ color: 'var(--text-primary)' }}>
                 {cloudBase} m
               </div>
@@ -431,7 +447,10 @@ export function SpecialistView({ city, bundle, settings }: SpecialistViewProps) 
             </div>
 
             <div className="app-card p-4">
-              <div className="text-[11px] uppercase" style={{ color: 'var(--text-muted)' }}>CAPE ({tr(settings.language, 'Kararsızlık', 'Instability')})</div>
+              <div className="flex items-center gap-1 text-[11px] uppercase" style={{ color: 'var(--text-muted)' }}>
+                CAPE ({tr(settings.language, 'Kararsızlık', 'Instability')})
+                <InfoTip text={tr(settings.language, 'Atmosferdeki yükselici konvektif enerji (J/kg). 800+ J/kg gök gürültülü fırtına ve türbülans riskini işaret eder.', 'Convective Available Potential Energy (J/kg). Values above 800 indicate thunderstorm risk.')} />
+              </div>
               <div className="font-mono-num font-bold text-2xl mt-1" style={{ color: capeNow > 800 ? '#f87171' : capeNow > 300 ? '#fbbf24' : '#34d399' }}>
                 {Math.round(capeNow)} J/kg
               </div>
@@ -441,7 +460,10 @@ export function SpecialistView({ city, bundle, settings }: SpecialistViewProps) 
             </div>
 
             <div className="app-card p-4">
-              <div className="text-[11px] uppercase" style={{ color: 'var(--text-muted)' }}>QNH / {tr(settings.language, 'Görüş', 'Visibility')}</div>
+              <div className="flex items-center gap-1 text-[11px] uppercase" style={{ color: 'var(--text-muted)' }}>
+                QNH / {tr(settings.language, 'Görüş', 'Visibility')}
+                <InfoTip text={tr(settings.language, 'Uçak altimetresini deniz seviyesine göre kalibre etmek için kullanılan basınç değeridir (hPa).', 'Sea-level adjusted pressure (hPa) used to calibrate aircraft altimeters.')} />
+              </div>
               <div className="font-mono-num font-bold text-xl mt-1" style={{ color: 'var(--text-primary)' }}>
                 {formatPressure(c.pressure_msl, settings.pressureUnit)}
               </div>

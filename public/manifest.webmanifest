@@ -29,5 +29,25 @@
       "type": "image/png",
       "purpose": "maskable"
     }
+  ],
+  "shortcuts": [
+    {
+      "name": "Canlı Radar",
+      "short_name": "Radar",
+      "url": "./#view=radar",
+      "icons": [{ "src": "./icons/icon-192.png", "sizes": "192x192" }]
+    },
+    {
+      "name": "Isı Haritası",
+      "short_name": "Isı Haritası",
+      "url": "./#view=heatmap",
+      "icons": [{ "src": "./icons/icon-192.png", "sizes": "192x192" }]
+    },
+    {
+      "name": "Rota Planlayıcı",
+      "short_name": "Rota",
+      "url": "./#view=trip",
+      "icons": [{ "src": "./icons/icon-192.png", "sizes": "192x192" }]
+    }
   ]
 }

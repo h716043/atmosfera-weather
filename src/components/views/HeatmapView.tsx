@@ -13,6 +13,7 @@ import {
   windUnitLabel,
 } from '../../utils/units'
 import { getWmoLabel } from '../../utils/wmo'
+import { EventPlannerCard } from '../widgets/EventPlannerCard'
 
 interface HeatmapViewProps {
   city: CityLocation
@@ -308,6 +309,9 @@ export function HeatmapView({ city, bundle, settings }: HeatmapViewProps) {
           </div>
         </div>
       </div>
+
+      {/* Event Planner Go/No-Go Card */}
+      <EventPlannerCard bundle={bundle} settings={settings} />
     </div>
   )
 }

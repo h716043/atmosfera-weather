@@ -335,6 +335,13 @@ export function RadarMapView({ activeCity, savedCities, settings, onSelectCity }
 
       for (const p of particles) {
         const ll = map.containerPointToLatLng([p.x, p.y])
+        // Clip streamlines strictly inside the valid map latitude band [-80, 80]
+        if (Math.abs(ll.lat) > 80) {
+          p.x = Math.random() * width
+          p.y = Math.random() * height
+          p.age = 0
+          continue
+        }
         const { u, v, speed } = interpolateWind(ll.lat, ll.lng, gridPoints)
         const scale = Math.max(0.18, Math.min(0.6, speed * 0.045 + 0.14))
         const norm = Math.max(0.1, speed)
@@ -441,7 +448,10 @@ export function RadarMapView({ activeCity, savedCities, settings, onSelectCity }
             iconSize: [72, 24],
             iconAnchor: [36, 12],
           })
-      const m = L.marker([c.latitude, c.longitude], { icon }).addTo(group)
+      const m = L.marker([c.latitude, c.longitude], {
+        icon,
+        zIndexOffset: isCurrent ? 600 : 0,
+      }).addTo(group)
       if (compact && !isCurrent) m.bindTooltip(c.name, { direction: 'top', offset: [0, -6] })
       m.on('click', () => onSelectCity(c))
     }

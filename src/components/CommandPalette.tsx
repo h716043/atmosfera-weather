@@ -3,6 +3,7 @@ import {
   Globe2,
   MapPin,
   Palette,
+  Printer,
   RefreshCw,
   Search,
   Share2,
@@ -138,6 +139,17 @@ export function CommandPalette({
       action: () => {
         onOpenZenMode()
         onClose()
+      },
+    })
+
+    list.push({
+      id: 'act-print',
+      group: grpAct,
+      label: tr(lang, 'Rapor Yazdır / PDF', 'Print / Save PDF'),
+      icon: Printer,
+      action: () => {
+        onClose()
+        window.setTimeout(() => window.print(), 120)
       },
     })
 

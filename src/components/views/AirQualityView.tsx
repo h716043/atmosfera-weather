@@ -17,6 +17,7 @@ import { tr } from '../../utils/i18n'
 import { computeActivityScores } from '../../utils/recommendations'
 import { findCurrentHourIndex, formatHourLabel, getAqiMeta, getUvMeta } from '../../utils/units'
 import { GaugeRing } from '../widgets/GaugeRing'
+import { InfoTip } from '../widgets/InfoTip'
 
 interface AirQualityViewProps {
   city: CityLocation
@@ -215,8 +216,11 @@ export function AirQualityView({ city, bundle, settings, onUpdateSettings }: Air
           const barColor = pct < 50 ? '#10b981' : pct < 85 ? '#eab308' : '#ef4444'
           return (
             <div key={p.label} className="app-card p-4">
-              <div className="text-xs font-semibold" style={{ color: 'var(--text-muted)' }}>
+              <div className="flex items-center gap-1 text-xs font-semibold" style={{ color: 'var(--text-muted)' }}>
                 {p.label}
+                {p.label.startsWith('AOD') && (
+                  <InfoTip text={tr(settings.language, 'Aerosol Optik Derinliği: Atmosferdeki toz, duman ve pus yoğunluğunu ölçer. 0.4 üzeri puslu gökyüzü demektir.', 'Aerosol Optical Depth measures haze, dust & smoke thickness. Above 0.4 looks noticeably hazy.')} />
+                )}
               </div>
               <div className="flex items-baseline gap-1.5 mt-1.5">
                 <span className="font-mono-num font-bold text-2xl" style={{ color: 'var(--text-primary)' }}>

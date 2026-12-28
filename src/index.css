@@ -379,3 +379,40 @@ input[type="range"].app-range::-moz-range-thumb {
     radial-gradient(circle at 75% 88%, rgba(224, 231, 255, 0.45) 0%, transparent 45%),
     #f2f5fa;
 }
+
+/* Clean A4 printable briefing mode */
+@media print {
+  aside,
+  header,
+  nav,
+  canvas {
+    display: none !important;
+  }
+
+  body,
+  html,
+  #root {
+    background: #ffffff !important;
+    color: #0f172a !important;
+  }
+
+  .app-card,
+  .app-card-strong {
+    background: #ffffff !important;
+    color: #0f172a !important;
+    border: 1px solid #cbd5e1 !important;
+    box-shadow: none !important;
+    backdrop-filter: none !important;
+    break-inside: avoid;
+  }
+
+  main {
+    max-width: 100% !important;
+    padding: 0 !important;
+  }
+
+  * {
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+}
