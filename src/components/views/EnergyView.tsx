@@ -15,6 +15,7 @@ import {
 import type { AppSettings, CityLocation, WeatherBundle } from '../../types/weather'
 import { t6 } from '../../utils/i18n'
 import { formatDayName } from '../../utils/units'
+import { ComfortHddCard } from '../widgets/ComfortHddCard'
 
 interface EnergyViewProps {
   city: CityLocation
@@ -238,6 +239,9 @@ export function EnergyView({ city, bundle, settings }: EnergyViewProps) {
           </div>
         </div>
       </div>
+
+      {/* HDD / CDD Heating & Cooling Comfort Card */}
+      <ComfortHddCard bundle={bundle} settings={settings} />
     </div>
   )
 }

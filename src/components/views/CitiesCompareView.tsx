@@ -27,6 +27,63 @@ import {
 } from '../../utils/units'
 import { getWmoLabel } from '../../utils/wmo'
 import { WeatherIcon } from '../WeatherIcon'
+import { WeatherQuizCard } from '../widgets/WeatherQuizCard'
+
+const CITY_PACKS: Array<{ id: string; labelTr: string; labelEn: string; cities: CityLocation[] }> = [
+  {
+    id: 'tr7',
+    labelTr: 'Türkiye 7 Bölge',
+    labelEn: 'Turkey 7 Regions',
+    cities: [
+      { id: 'istanbul-tr', name: 'İstanbul', country: 'Türkiye', countryCode: 'TR', latitude: 41.0082, longitude: 28.9784 },
+      { id: 'ankara-tr', name: 'Ankara', country: 'Türkiye', countryCode: 'TR', latitude: 39.9334, longitude: 32.8597 },
+      { id: 'izmir-tr', name: 'İzmir', country: 'Türkiye', countryCode: 'TR', latitude: 38.4237, longitude: 27.1428 },
+      { id: 'antalya-tr', name: 'Antalya', country: 'Türkiye', countryCode: 'TR', latitude: 36.8969, longitude: 30.7133 },
+      { id: 'trabzon-tr', name: 'Trabzon', country: 'Türkiye', countryCode: 'TR', latitude: 41.0027, longitude: 39.7168 },
+      { id: 'erzurum-tr', name: 'Erzurum', country: 'Türkiye', countryCode: 'TR', latitude: 39.9043, longitude: 41.2679 },
+      { id: 'gaziantep-tr', name: 'Gaziantep', country: 'Türkiye', countryCode: 'TR', latitude: 37.0662, longitude: 37.3833 },
+    ],
+  },
+  {
+    id: 'eu',
+    labelTr: 'Avrupa Başkentleri',
+    labelEn: 'European Capitals',
+    cities: [
+      { id: 'london-gb', name: 'London', country: 'United Kingdom', countryCode: 'GB', latitude: 51.5074, longitude: -0.1278 },
+      { id: 'paris-fr', name: 'Paris', country: 'France', countryCode: 'FR', latitude: 48.8566, longitude: 2.3522 },
+      { id: 'berlin-de', name: 'Berlin', country: 'Germany', countryCode: 'DE', latitude: 52.52, longitude: 13.405 },
+      { id: 'madrid-es', name: 'Madrid', country: 'Spain', countryCode: 'ES', latitude: 40.4168, longitude: -3.7038 },
+      { id: 'rome-it', name: 'Rome', country: 'Italy', countryCode: 'IT', latitude: 41.9028, longitude: 12.4964 },
+      { id: 'oslo-no', name: 'Oslo', country: 'Norway', countryCode: 'NO', latitude: 59.9139, longitude: 10.7522 },
+    ],
+  },
+  {
+    id: 'holiday',
+    labelTr: 'Tatil Rotaları',
+    labelEn: 'Holiday Escapes',
+    cities: [
+      { id: 'bodrum-tr', name: 'Bodrum', country: 'Türkiye', countryCode: 'TR', latitude: 37.0344, longitude: 27.4305 },
+      { id: 'antalya-tr', name: 'Antalya', country: 'Türkiye', countryCode: 'TR', latitude: 36.8969, longitude: 30.7133 },
+      { id: 'athens-gr', name: 'Athens', country: 'Greece', countryCode: 'GR', latitude: 37.9838, longitude: 23.7275 },
+      { id: 'barcelona-es', name: 'Barcelona', country: 'Spain', countryCode: 'ES', latitude: 41.3874, longitude: 2.1686 },
+      { id: 'dubai-ae', name: 'Dubai', country: 'UAE', countryCode: 'AE', latitude: 25.2048, longitude: 55.2708 },
+      { id: 'bali-id', name: 'Bali', country: 'Indonesia', countryCode: 'ID', latitude: -8.65, longitude: 115.2167 },
+    ],
+  },
+  {
+    id: 'global',
+    labelTr: 'Dünya Metropolleri',
+    labelEn: 'World Metros',
+    cities: [
+      { id: 'istanbul-tr', name: 'İstanbul', country: 'Türkiye', countryCode: 'TR', latitude: 41.0082, longitude: 28.9784 },
+      { id: 'nyc-us', name: 'New York', country: 'USA', countryCode: 'US', latitude: 40.7128, longitude: -74.006 },
+      { id: 'tokyo-jp', name: 'Tokyo', country: 'Japan', countryCode: 'JP', latitude: 35.6762, longitude: 139.6503 },
+      { id: 'sg-sg', name: 'Singapore', country: 'Singapore', countryCode: 'SG', latitude: 1.3521, longitude: 103.8198 },
+      { id: 'sydney-au', name: 'Sydney', country: 'Australia', countryCode: 'AU', latitude: -33.8688, longitude: 151.2093 },
+      { id: 'rio-br', name: 'Rio de Janeiro', country: 'Brazil', countryCode: 'BR', latitude: -22.9068, longitude: -43.1729 },
+    ],
+  },
+]
 
 interface CitiesCompareViewProps {
   activeCity: CityLocation
@@ -36,6 +93,7 @@ interface CitiesCompareViewProps {
   onSelectCity: (city: CityLocation) => void
   onAddCity: (city: CityLocation) => void
   onRemoveCity: (id: string) => void
+  onApplyCityPack: (cities: CityLocation[]) => void
 }
 
 const LINE_COLORS = ['#38bdf8', '#fb923c', '#34d399', '#e879f9']
@@ -55,6 +113,7 @@ export function CitiesCompareView({
   onSelectCity,
   onAddCity,
   onRemoveCity,
+  onApplyCityPack,
 }: CitiesCompareViewProps) {
   const [selectedIds, setSelectedIds] = useState<string[]>(() =>
     savedCities.slice(0, 3).map((c) => c.id),
@@ -180,6 +239,25 @@ export function CitiesCompareView({
               ))}
             </div>
           )}
+        </div>
+      </div>
+
+      {/* Ready City Preset Packs */}
+      <div className="app-card px-4 py-3 flex flex-wrap items-center justify-between gap-2">
+        <span className="text-xs font-semibold" style={{ color: 'var(--text-muted)' }}>
+          {tr(settings.language, 'Hazır Şehir Paketleri:', 'Quick City Packs:')}
+        </span>
+        <div className="flex flex-wrap gap-1.5">
+          {CITY_PACKS.map((pack) => (
+            <button
+              key={pack.id}
+              type="button"
+              onClick={() => onApplyCityPack(pack.cities)}
+              className="app-pill px-3 py-1.5 rounded-full text-[11px] font-semibold cursor-pointer hover:opacity-85"
+            >
+              {settings.language === 'tr' ? pack.labelTr : pack.labelEn}
+            </button>
+          ))}
         </div>
       </div>
 
@@ -478,6 +556,11 @@ export function CitiesCompareView({
             ))}
           </div>
         </div>
+      )}
+
+      {/* Live Weather Trivia Quiz */}
+      {extremes.length >= 4 && (
+        <WeatherQuizCard extremes={extremes} settings={settings} />
       )}
     </div>
   )

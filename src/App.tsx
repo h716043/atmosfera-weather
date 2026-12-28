@@ -6,6 +6,7 @@ import { SkyCanvas } from './components/SkyCanvas'
 import { OverviewView } from './components/views/OverviewView'
 import { useAlertScheduler } from './hooks/useAlertScheduler'
 import { useAmbientSound } from './hooks/useAmbientSound'
+import { useDynamicTab } from './hooks/useDynamicTab'
 import { useLocalStorage } from './hooks/useLocalStorage'
 import { usePwaInstall } from './hooks/usePwaInstall'
 import { useWeatherData } from './hooks/useWeatherData'
@@ -13,6 +14,8 @@ import { DEFAULT_CITIES, clearWeatherCache } from './services/weatherApi'
 import type { AppSettings, CityLocation, NotificationSchedule, ViewId } from './types/weather'
 import { getLangMeta, tr } from './utils/i18n'
 import { computeAlerts } from './utils/recommendations'
+
+const EmbedWidget = lazy(() => import('./components/EmbedWidget').then((m) => ({ default: m.EmbedWidget })))
 
 const ChartsView = lazy(() => import('./components/views/ChartsView').then((m) => ({ default: m.ChartsView })))
 const HeatmapView = lazy(() => import('./components/views/HeatmapView').then((m) => ({ default: m.HeatmapView })))
@@ -71,7 +74,54 @@ function ViewFallback() {
   )
 }
 
+function parseEmbedParams(): { lat: number; lon: number; name: string; style: 'dark' | 'light' | 'glass' } | null {
+  const hash = window.location.hash.replace(/^#/, '')
+  if (!hash) return null
+  const p = new URLSearchParams(hash)
+  if (p.get('embed') !== '1') return null
+  const styleRaw = p.get('style')
+  const style: 'dark' | 'light' | 'glass' =
+    styleRaw === 'light' || styleRaw === 'glass' ? styleRaw : 'dark'
+  return {
+    lat: Number(p.get('lat')) || 41.01,
+    lon: Number(p.get('lon')) || 28.98,
+    name: p.get('name') || 'İstanbul',
+    style,
+  }
+}
+
 export function App() {
+  const [embedParams] = useState(parseEmbedParams)
+
+  if (embedParams) {
+    return <EmbedShell {...embedParams} />
+  }
+
+  return <MainApp />
+}
+
+function EmbedShell({
+  lat,
+  lon,
+  name,
+  style,
+}: {
+  lat: number
+  lon: number
+  name: string
+  style: 'dark' | 'light' | 'glass'
+}) {
+  const [rawSettings] = useLocalStorage<AppSettings>('atmosfera-settings-v1', DEFAULT_SETTINGS)
+  const unit = rawSettings?.tempUnit ?? DEFAULT_SETTINGS.tempUnit
+  const lang = rawSettings?.language ?? DEFAULT_SETTINGS.language
+  return (
+    <Suspense fallback={<ViewFallback />}>
+      <EmbedWidget lat={lat} lon={lon} name={name} styleMode={style} unit={unit} lang={lang} />
+    </Suspense>
+  )
+}
+
+function MainApp() {
   const [rawSettings, setSettings] = useLocalStorage<AppSettings>('atmosfera-settings-v1', DEFAULT_SETTINGS)
   const settings = useMemo<AppSettings>(
     () => ({
@@ -147,6 +197,12 @@ export function App() {
   const ambient = useAmbientSound(
     bundle?.forecast.current.weather_code ?? 1,
     bundle?.forecast.current.wind_speed_10m ?? 10,
+  )
+  useDynamicTab(
+    activeCity.name,
+    bundle?.forecast.current.temperature_2m ?? null,
+    settings.tempUnit,
+    alerts.length,
   )
 
   // Read deep link params once on mount (#lat=...&lon=...&name=...&view=...&theme=...)
@@ -248,6 +304,13 @@ export function App() {
     const next = savedCities.filter((c) => c.id !== id)
     setSavedCities(next)
     if (activeCityId === id) setActiveCityId(next[0].id)
+  }
+
+  const handleApplyCityPack = (cities: CityLocation[]) => {
+    if (cities.length === 0) return
+    setSavedCities(cities)
+    setTempCity(null)
+    setActiveCityId(cities[0].id)
   }
 
   const handleResetAll = () => {
@@ -409,6 +472,7 @@ export function App() {
                   onSelectCity={handleSelectCity}
                   onAddCity={handleAddCity}
                   onRemoveCity={handleRemoveCity}
+                  onApplyCityPack={handleApplyCityPack}
                 />
               )}
 

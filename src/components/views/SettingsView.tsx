@@ -1,8 +1,11 @@
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import {
   Bell,
   Check,
   Clock,
+  Code2,
+  Copy,
+  Database,
   Download,
   Moon,
   Palette,
@@ -68,6 +71,33 @@ export function SettingsView({
 }: SettingsViewProps) {
   const [checkingNow, setCheckingNow] = useState(false)
   const [lastCheckFeedback, setLastCheckFeedback] = useState<string | null>(null)
+  const [embedStyle, setEmbedStyle] = useState<'dark' | 'light' | 'glass'>('dark')
+  const [embedCopied, setEmbedCopied] = useState(false)
+  const [cacheFeedback, setCacheFeedback] = useState<string | null>(null)
+
+  const storageKb = useMemo(() => {
+    void alertLog.length
+    void settings
+    let bytes = 0
+    for (let i = 0; i < window.localStorage.length; i++) {
+      const k = window.localStorage.key(i) ?? ''
+      const v = window.localStorage.getItem(k) ?? ''
+      bytes += k.length + v.length
+    }
+    return Number((bytes / 1024).toFixed(1))
+  }, [alertLog.length, settings])
+
+  const embedUrl = `https://hava.yildizhanpos.com/#embed=1&lat=${city.latitude.toFixed(2)}&lon=${city.longitude.toFixed(2)}&name=${encodeURIComponent(city.name)}&style=${embedStyle}`
+  const iframeSnippet = `<iframe src="${embedUrl}" width="380" height="215" style="border:0;border-radius:16px;overflow:hidden;" loading="lazy" title="${city.name} Hava Durumu"></iframe>`
+
+  const clearSwCaches = async () => {
+    if ('caches' in window) {
+      const keys = await caches.keys()
+      await Promise.all(keys.map((k) => caches.delete(k)))
+    }
+    setCacheFeedback(tr(settings.language, 'Önbellek temizlendi.', 'Cache cleared.'))
+    window.setTimeout(() => setCacheFeedback(null), 2500)
+  }
 
   const themeCards: Array<{
     id: ThemeStyle
@@ -706,6 +736,77 @@ export function SettingsView({
             {tr(settings.language, 'Şu anda eşiklerinizi aşan aktif bir hava uyarısı bulunmuyor.', 'No active weather alerts exceeding your thresholds right now.')}
           </div>
         )}
+      </div>
+
+      {/* Embed Widget Code Generator (iframe) */}
+      <div className="app-card p-6 flex flex-col gap-3">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-2">
+            <Code2 className="w-5 h-5" style={{ color: 'var(--accent)' }} />
+            <div>
+              <h2 className="font-display font-bold text-lg" style={{ color: 'var(--text-primary)' }}>
+                {tr(settings.language, 'Sitenize Ekleyin (iframe Widget)', 'Embed Weather Widget (iframe)')}
+              </h2>
+              <p className="text-xs" style={{ color: 'var(--text-muted)' }}>
+                {tr(settings.language, `${city.name} canlı hava kartını yildizhanpos.com veya başka bir web sitesine gömün.`, `Embed ${city.name} live weather card into any site.`)}
+              </p>
+            </div>
+          </div>
+          <div className="inline-flex p-1 rounded-full gap-0.5 text-xs" style={{ background: 'var(--surface-subtle)', border: '1px solid var(--border-color)' }}>
+            {(['dark', 'light', 'glass'] as const).map((st) => (
+              <button
+                key={st}
+                type="button"
+                onClick={() => setEmbedStyle(st)}
+                className="px-3 py-1 rounded-full font-semibold cursor-pointer capitalize"
+                style={{
+                  background: embedStyle === st ? 'var(--accent)' : 'transparent',
+                  color: embedStyle === st ? 'var(--btn-text)' : 'var(--text-secondary)',
+                }}
+              >
+                {st}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <pre
+          className="p-3.5 rounded-2xl text-[11px] font-mono-num overflow-x-auto"
+          style={{ background: 'var(--surface-subtle)', border: '1px solid var(--border-color)', color: 'var(--text-secondary)' }}
+        >
+          {iframeSnippet}
+        </pre>
+
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-2 text-xs" style={{ color: 'var(--text-muted)' }}>
+            <Database className="w-4 h-4" />
+            <span>{tr(settings.language, 'Yerel veri boyutu', 'Local storage')}: <strong className="font-mono-num" style={{ color: 'var(--text-primary)' }}>{storageKb} KB</strong></span>
+            <button
+              type="button"
+              onClick={() => void clearSwCaches()}
+              className="underline cursor-pointer hover:opacity-80"
+              style={{ color: 'var(--accent)' }}
+            >
+              {tr(settings.language, 'Önbelleği Temizle', 'Clear Cache')}
+            </button>
+            {cacheFeedback && (
+              <span className="text-emerald-400 font-medium">{cacheFeedback}</span>
+            )}
+          </div>
+          <button
+            type="button"
+            onClick={() => {
+              void navigator.clipboard?.writeText(iframeSnippet).catch(() => {})
+              setEmbedCopied(true)
+              window.setTimeout(() => setEmbedCopied(false), 1800)
+            }}
+            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full text-xs font-semibold cursor-pointer"
+            style={{ background: 'var(--accent)', color: 'var(--btn-text)' }}
+          >
+            {embedCopied ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
+            {embedCopied ? tr(settings.language, 'Kopyalandı', 'Copied') : tr(settings.language, 'Kodu Kopyala', 'Copy Snippet')}
+          </button>
+        </div>
       </div>
 
       {/* Data Export & Reset */}
