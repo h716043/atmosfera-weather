@@ -420,17 +420,17 @@ export function Header({
         </button>
 
         <label
-          className="app-card inline-flex items-center gap-1 px-2 py-1 text-[11px] font-bold cursor-pointer shrink-0"
+          className="app-card relative inline-flex items-center gap-1 px-2.5 py-1.5 text-[11px] font-bold cursor-pointer shrink-0 whitespace-nowrap"
           style={{ borderRadius: '999px', color: 'var(--text-primary)' }}
           title={tr(settings.language, 'Dil', 'Language')}
         >
           <Globe className="w-3 h-3 shrink-0" style={{ color: 'var(--accent)' }} />
+          <span className="uppercase">{settings.language}</span>
           <select
             value={settings.language}
             onChange={(e) => onUpdateSettings({ language: e.target.value as Language })}
             aria-label={tr(settings.language, 'Dil', 'Language')}
-            className="bg-transparent outline-none cursor-pointer font-bold uppercase w-[34px]"
-            style={{ color: 'var(--text-primary)' }}
+            className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
           >
             {LANGUAGES.map((l) => (
               <option key={l.code} value={l.code} style={{ background: '#0f172a', color: '#f8fafc' }}>

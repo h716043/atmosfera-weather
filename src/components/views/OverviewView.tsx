@@ -318,7 +318,7 @@ export function OverviewView({
                 <Thermometer className="w-3.5 h-3.5 text-amber-400" />
                 {tr(settings.language, 'Güncel Yağış', 'Precipitation')}
               </div>
-              <div className="font-mono-num font-bold text-2xl mt-2" style={{ color: 'var(--text-primary)' }}>
+              <div className="font-mono-num font-bold text-xl sm:text-2xl mt-2 whitespace-nowrap" style={{ color: 'var(--text-primary)' }}>
                 {formatPrecip(c.precipitation, settings.precipUnit)}
               </div>
               <div className="text-[11px] mt-1" style={{ color: 'var(--text-muted)' }}>

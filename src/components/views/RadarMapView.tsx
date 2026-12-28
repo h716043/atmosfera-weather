@@ -379,11 +379,12 @@ export function RadarMapView({ activeCity, savedCities, settings, onSelectCity }
     }
   }, [showWindFlow, gridPoints, settings.reducedMotion, isFullscreen])
 
-  // Render temp & wind grid overlays
+  // Render temp & wind grid overlays (hide regional temp grid when zoomed far out so badges don't stack!)
   useEffect(() => {
     const group = overlayGroupRef.current
     if (!group) return
     group.clearLayers()
+    if (mapZoom <= 4) return
 
     for (const pt of gridPoints) {
       const nearSavedCity = savedCities.some(
@@ -417,7 +418,7 @@ export function RadarMapView({ activeCity, savedCities, settings, onSelectCity }
         L.marker([pt.lat, pt.lon], { icon, interactive: false }).addTo(group)
       }
     }
-  }, [gridPoints, showTempGrid, showWindGrid, settings.tempUnit, savedCities])
+  }, [gridPoints, showTempGrid, showWindGrid, settings.tempUnit, savedCities, mapZoom])
 
   // Render saved city markers (zoom-aware: compact dots when zoomed out to prevent overlap!)
   useEffect(() => {
