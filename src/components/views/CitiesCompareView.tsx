@@ -28,6 +28,7 @@ import {
 import { getWmoLabel } from '../../utils/wmo'
 import { WeatherIcon } from '../WeatherIcon'
 import { WeatherQuizCard } from '../widgets/WeatherQuizCard'
+import { WorldClockStrip } from '../widgets/WorldClockStrip'
 
 const CITY_PACKS: Array<{ id: string; labelTr: string; labelEn: string; cities: CityLocation[] }> = [
   {
@@ -260,6 +261,14 @@ export function CitiesCompareView({
           ))}
         </div>
       </div>
+
+      {/* World Clocks & Business Hours */}
+      <WorldClockStrip
+        summaries={summaries}
+        activeCity={activeCity}
+        settings={settings}
+        onSelectCity={onSelectCity}
+      />
 
       {/* Highlights Badges */}
       {summaries.length >= 2 && (

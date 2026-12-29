@@ -27,7 +27,7 @@ function buildQuestions(rows: ExtremesCityRow[], settings: AppSettings, seed: nu
   if (a.name !== b.name) {
     qs.push({
       prompt: t6(settings.language, {
-        tr: `Şu anda ${a.name} mu yoksa ${b.name} mu daha sıcak?`,
+        tr: `Şu anda hangisi daha sıcak: ${a.name} / ${b.name}?`,
         en: `Which city is warmer right now: ${a.name} or ${b.name}?`,
       }),
       options: [a.name, b.name],

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { Anchor, ArrowUpFromLine, Loader2, Plane, Sprout, Waves } from 'lucide-react'
+import { Anchor, ArrowUpFromLine, Loader2, Plane, Sprout, Waves, Zap } from 'lucide-react'
 import {
   Area,
   AreaChart,
@@ -34,6 +34,7 @@ import {
   windUnitLabel,
 } from '../../utils/units'
 import { InfoTip } from '../widgets/InfoTip'
+import { StormLightningCard } from '../widgets/StormLightningCard'
 
 interface SpecialistViewProps {
   city: CityLocation
@@ -41,7 +42,7 @@ interface SpecialistViewProps {
   settings: AppSettings
 }
 
-type SpecialistTab = 'marine' | 'agri' | 'aviation' | 'sounding'
+type SpecialistTab = 'marine' | 'agri' | 'aviation' | 'sounding' | 'storm'
 
 const tooltipStyle = {
   background: 'var(--chart-tooltip-bg)',
@@ -162,6 +163,7 @@ export function SpecialistView({ city, bundle, settings }: SpecialistViewProps) 
             { id: 'agri', tr: 'Tarım & Toprak', en: 'Agriculture', Icon: Sprout },
             { id: 'aviation', tr: 'Havacılık', en: 'Aviation', Icon: Plane },
             { id: 'sounding', tr: 'Radyosonde', en: 'Sounding', Icon: ArrowUpFromLine },
+            { id: 'storm', tr: 'Fırtına', en: 'Storm', Icon: Zap },
           ] as const).map(({ id, tr: tTr, en: tEn, Icon }) => {
             const active = tab === id
             return (
@@ -595,6 +597,11 @@ export function SpecialistView({ city, bundle, settings }: SpecialistViewProps) 
             </>
           )}
         </div>
+      )}
+
+      {/* STORM & LIGHTNING */}
+      {tab === 'storm' && (
+        <StormLightningCard bundle={bundle} settings={settings} />
       )}
     </div>
   )

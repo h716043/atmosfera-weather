@@ -40,6 +40,7 @@ import {
 import { getWmoLabel } from '../../utils/wmo'
 import { WeatherIcon } from '../WeatherIcon'
 import { MoonPhaseSvg } from '../widgets/MoonPhaseSvg'
+import { StargazingAuroraCard } from '../widgets/StargazingAuroraCard'
 import { SunArc } from '../widgets/SunArc'
 import { WeatherDiaryCard } from '../widgets/WeatherDiaryCard'
 
@@ -578,6 +579,9 @@ export function AstroHistoryView({ city, bundle, settings }: AstroHistoryViewPro
           </div>
         )}
       </div>
+
+      {/* Stargazing & Aurora Kp Index */}
+      <StargazingAuroraCard city={city} bundle={bundle} settings={settings} />
 
       {/* Personal Weather Diary */}
       <WeatherDiaryCard city={city} bundle={bundle} settings={settings} />

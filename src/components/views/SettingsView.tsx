@@ -7,6 +7,7 @@ import {
   Copy,
   Database,
   Download,
+  Keyboard,
   Moon,
   Palette,
   Printer,
@@ -14,6 +15,7 @@ import {
   Sliders,
   Smartphone,
   Trash2,
+  Upload,
 } from 'lucide-react'
 import type {
   AlertLogEntry,
@@ -74,6 +76,63 @@ export function SettingsView({
   const [embedStyle, setEmbedStyle] = useState<'dark' | 'light' | 'glass'>('dark')
   const [embedCopied, setEmbedCopied] = useState(false)
   const [cacheFeedback, setCacheFeedback] = useState<string | null>(null)
+  const [backupFeedback, setBackupFeedback] = useState<{ ok: boolean; text: string; reload?: boolean } | null>(null)
+
+  const handleExportBackup = () => {
+    const data: Record<string, string> = {}
+    for (let i = 0; i < window.localStorage.length; i++) {
+      const k = window.localStorage.key(i)
+      if (k && k.startsWith('atmosfera-')) {
+        const v = window.localStorage.getItem(k)
+        if (v != null) data[k] = v
+      }
+    }
+    const payload = {
+      app: 'Atmosfer',
+      version: 1,
+      exportedAt: new Date().toISOString(),
+      data,
+    }
+    const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' })
+    const url = URL.createObjectURL(blob)
+    const a = document.createElement('a')
+    a.href = url
+    a.download = `atmosfera-backup-${new Date().toISOString().slice(0, 10)}.json`
+    a.click()
+    URL.revokeObjectURL(url)
+    setBackupFeedback({
+      ok: true,
+      text: tr(settings.language, `${Object.keys(data).length} kayıt yedeklendi.`, `Exported ${Object.keys(data).length} keys.`),
+    })
+  }
+
+  const handleImportBackup = async (file: File | undefined) => {
+    if (!file) return
+    try {
+      const text = await file.text()
+      const parsed = JSON.parse(text) as { app?: string; data?: Record<string, unknown> }
+      if (parsed?.app !== 'Atmosfer' || !parsed.data || typeof parsed.data !== 'object') {
+        throw new Error('Invalid backup format')
+      }
+      let restored = 0
+      for (const [k, v] of Object.entries(parsed.data)) {
+        if (k.startsWith('atmosfera-') && typeof v === 'string' && v.length < 500_000) {
+          window.localStorage.setItem(k, v)
+          restored++
+        }
+      }
+      setBackupFeedback({
+        ok: true,
+        reload: true,
+        text: tr(settings.language, `${restored} kayıt geri yüklendi. Uygulamak için sayfayı yenileyin.`, `Restored ${restored} keys. Reload to apply.`),
+      })
+    } catch {
+      setBackupFeedback({
+        ok: false,
+        text: tr(settings.language, 'Geçersiz yedek dosyası.', 'Invalid backup JSON file.'),
+      })
+    }
+  }
 
   const storageKb = useMemo(() => {
     void alertLog.length
@@ -806,6 +865,66 @@ export function SettingsView({
             {embedCopied ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
             {embedCopied ? tr(settings.language, 'Kopyalandı', 'Copied') : tr(settings.language, 'Kodu Kopyala', 'Copy Snippet')}
           </button>
+        </div>
+      </div>
+
+      {/* Full Backup / Restore (Settings, Cities, Diary) */}
+      <div className="app-card p-6 flex flex-col gap-3">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 className="font-display font-bold text-lg" style={{ color: 'var(--text-primary)' }}>
+              {tr(settings.language, 'Yedekleme & Geri Yükleme (Ayarlar + Günlük)', 'Backup & Restore (Settings + Diary)')}
+            </h2>
+            <p className="text-xs" style={{ color: 'var(--text-muted)' }}>
+              {tr(settings.language, 'Kayıtlı şehirler, uyarı eşikleri, özel düzen ve Hava Günlüğü kayıtlarını tek .json dosyasıyla taşıyın.', 'Move saved cities, alert thresholds, layout & Weather Diary across devices via one .json file.')}
+            </p>
+          </div>
+          <span className="app-pill inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-medium">
+            <Keyboard className="w-3.5 h-3.5" style={{ color: 'var(--accent)' }} />
+            {tr(settings.language, 'Kısayollar için', 'Press')} <kbd className="font-mono-num font-bold">?</kbd>
+          </span>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2.5">
+          <button
+            type="button"
+            onClick={handleExportBackup}
+            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full text-xs font-semibold cursor-pointer"
+            style={{ background: 'var(--accent)', color: 'var(--btn-text)' }}
+          >
+            <Download className="w-3.5 h-3.5" />
+            {tr(settings.language, 'Tam Yedek İndir (.json)', 'Export Backup (.json)')}
+          </button>
+
+          <label className="app-pill inline-flex items-center gap-1.5 px-4 py-2 rounded-full text-xs font-semibold cursor-pointer">
+            <Upload className="w-3.5 h-3.5" />
+            {tr(settings.language, 'Yedekten Geri Yükle', 'Restore Backup')}
+            <input
+              type="file"
+              accept=".json,application/json"
+              className="hidden"
+              onChange={(e) => {
+                void handleImportBackup(e.target.files?.[0])
+                e.currentTarget.value = ''
+              }}
+            />
+          </label>
+
+          {backupFeedback && (
+            <span className={`text-xs font-medium flex items-center gap-2 ${backupFeedback.ok ? 'text-emerald-400' : 'text-rose-400'}`}>
+              {backupFeedback.text}
+              {backupFeedback.reload && (
+                <button
+                  type="button"
+                  onClick={() => window.location.reload()}
+                  className="underline cursor-pointer"
+                  style={{ color: 'var(--accent)' }}
+                >
+                  {tr(settings.language, 'Yenile', 'Reload')}
+                </button>
+              )}
+            </span>
+          )}
         </div>
       </div>
 

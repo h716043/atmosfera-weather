@@ -34,6 +34,7 @@ import { formatMoonDate, getMoonInfo } from '../../utils/astronomy'
 import { t6, tr } from '../../utils/i18n'
 import { computeActivityScores, getClothingAdvice } from '../../utils/recommendations'
 import {
+  convertWind,
   findCurrentHourIndex,
   formatDistance,
   formatPrecip,
@@ -44,6 +45,7 @@ import {
   getBeaufort,
   getUvMeta,
   getWindFullLabel,
+  windUnitLabel,
 } from '../../utils/units'
 import { getWmoLabel } from '../../utils/wmo'
 import { WeatherIcon } from '../WeatherIcon'
@@ -561,6 +563,62 @@ export function OverviewView({
             </button>
           </div>
         </div>
+
+        {/* Tomorrow vs Today Delta Strip */}
+        {d.time.length >= 2 && (
+          <div
+            className="mt-4 pt-3.5 flex flex-wrap items-center gap-2 text-[11px] font-mono-num"
+            style={{ borderTop: '1px solid var(--border-color)' }}
+          >
+            <span className="font-semibold uppercase tracking-wider" style={{ color: 'var(--text-muted)' }}>
+              {tr(settings.language, 'Yarın vs Bugün:', 'Tomorrow vs Today:')}
+            </span>
+            {(() => {
+              const highDelta = (d.temperature_2m_max[1] ?? 0) - (d.temperature_2m_max[0] ?? 0)
+              const highDiffDisp = settings.tempUnit === 'F' ? highDelta * 1.8 : highDelta
+              const probDelta = (d.precipitation_probability_max[1] ?? 0) - (d.precipitation_probability_max[0] ?? 0)
+              const windDeltaKmh = (d.wind_speed_10m_max[1] ?? 0) - (d.wind_speed_10m_max[0] ?? 0)
+              const windDeltaDisp = convertWind(Math.abs(windDeltaKmh), settings.windUnit) * (windDeltaKmh < 0 ? -1 : 1)
+              const sign = (v: number) => (v > 0 ? '+' : '')
+              return (
+                <>
+                  <span
+                    className="px-2.5 py-0.5 rounded-full font-semibold"
+                    style={{
+                      background: highDelta > 0.5 ? 'rgba(251,146,60,0.16)' : highDelta < -0.5 ? 'rgba(56,189,248,0.16)' : 'var(--surface-subtle)',
+                      color: highDelta > 0.5 ? '#fb923c' : highDelta < -0.5 ? '#38bdf8' : 'var(--text-secondary)',
+                    }}
+                  >
+                    {tr(settings.language, 'Maks', 'High')} {sign(highDiffDisp)}{highDiffDisp.toFixed(1)}°
+                    {Math.abs(highDelta) >= 1
+                      ? highDelta > 0
+                        ? ` ${tr(settings.language, 'daha sıcak', 'warmer')}`
+                        : ` ${tr(settings.language, 'daha serin', 'cooler')}`
+                      : ''}
+                  </span>
+                  <span
+                    className="px-2.5 py-0.5 rounded-full font-semibold"
+                    style={{
+                      background: probDelta >= 15 ? 'rgba(56,189,248,0.16)' : probDelta <= -15 ? 'rgba(16,185,129,0.16)' : 'var(--surface-subtle)',
+                      color: probDelta >= 15 ? '#38bdf8' : probDelta <= -15 ? '#34d399' : 'var(--text-secondary)',
+                    }}
+                  >
+                    {tr(settings.language, 'Yağış', 'Rain')} {sign(probDelta)}{Math.round(probDelta)}%
+                  </span>
+                  <span
+                    className="px-2.5 py-0.5 rounded-full font-semibold"
+                    style={{
+                      background: windDeltaKmh >= 8 ? 'rgba(245,158,11,0.16)' : 'var(--surface-subtle)',
+                      color: windDeltaKmh >= 8 ? '#fbbf24' : 'var(--text-secondary)',
+                    }}
+                  >
+                    {tr(settings.language, 'Rüzgâr', 'Wind')} {sign(windDeltaDisp)}{Math.round(windDeltaDisp)} {windUnitLabel(settings.windUnit)}
+                  </span>
+                </>
+              )
+            })()}
+          </div>
+        )}
       </section>
 
       {/* Edit Mode Toolbar */}

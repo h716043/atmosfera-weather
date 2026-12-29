@@ -31,6 +31,7 @@ const SettingsView = lazy(() => import('./components/views/SettingsView').then((
 const CommandPalette = lazy(() => import('./components/CommandPalette').then((m) => ({ default: m.CommandPalette })))
 const ShareCardModal = lazy(() => import('./components/ShareCardModal').then((m) => ({ default: m.ShareCardModal })))
 const ZenModeOverlay = lazy(() => import('./components/ZenModeOverlay').then((m) => ({ default: m.ZenModeOverlay })))
+const ShortcutsModal = lazy(() => import('./components/ShortcutsModal').then((m) => ({ default: m.ShortcutsModal })))
 
 const DEFAULT_SCHEDULE: NotificationSchedule = {
   enabled: true,
@@ -145,6 +146,7 @@ function MainApp() {
   const [paletteOpen, setPaletteOpen] = useState(false)
   const [shareOpen, setShareOpen] = useState(false)
   const [zenOpen, setZenOpen] = useState(false)
+  const [shortcutsOpen, setShortcutsOpen] = useState(false)
 
   const activeCity = useMemo(() => {
     if (tempCity && tempCity.id === activeCityId) return tempCity
@@ -177,15 +179,59 @@ function MainApp() {
   }, [activeView])
 
   useEffect(() => {
+    const viewOrder: ViewId[] = [
+      'overview', 'charts', 'heatmap', 'models', 'radar',
+      'trip', 'air', 'astro', 'energy', 'specialist',
+    ]
+    const themes: AppSettings['theme'][] = ['dynamic', 'pro', 'minimal']
     const onKeyDown = (e: KeyboardEvent) => {
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
         e.preventDefault()
         setPaletteOpen((v) => !v)
+        return
+      }
+      if (e.key === 'Escape') {
+        setShortcutsOpen(false)
+        return
+      }
+      const target = e.target as HTMLElement | null
+      if (
+        target &&
+        (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.tagName === 'SELECT' || target.isContentEditable)
+      ) {
+        return
+      }
+      if (e.ctrlKey || e.metaKey || e.altKey) return
+      if (e.key === '?') {
+        e.preventDefault()
+        setShortcutsOpen((v) => !v)
+        return
+      }
+      const lower = e.key.toLowerCase()
+      if (lower === 't') {
+        setSettings((prev) => {
+          const next = themes[(themes.indexOf(prev.theme) + 1) % themes.length]
+          return { ...prev, theme: next }
+        })
+        return
+      }
+      if (lower === 'z' && bundle) {
+        setZenOpen((v) => !v)
+        return
+      }
+      if (lower === 's' && bundle) {
+        setShareOpen((v) => !v)
+        return
+      }
+      if (e.key >= '1' && e.key <= '9') {
+        setActiveView(viewOrder[Number(e.key) - 1])
+      } else if (e.key === '0') {
+        setActiveView('specialist')
       }
     }
     window.addEventListener('keydown', onKeyDown)
     return () => window.removeEventListener('keydown', onKeyDown)
-  }, [])
+  }, [bundle, setSettings])
 
   const alerts = useMemo(() => {
     if (!bundle) return []
@@ -536,6 +582,13 @@ function MainApp() {
             settings={settings}
             ambientEnabled={ambient.enabled}
             onToggleAmbient={ambient.toggle}
+          />
+        )}
+        {shortcutsOpen && (
+          <ShortcutsModal
+            open={shortcutsOpen}
+            lang={settings.language}
+            onClose={() => setShortcutsOpen(false)}
           />
         )}
       </Suspense>
