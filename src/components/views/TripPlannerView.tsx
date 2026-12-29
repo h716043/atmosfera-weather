@@ -99,9 +99,13 @@ export function TripPlannerView({ activeCity, savedCities, settings }: TripPlann
     ).addTo(map)
     routeGroupRef.current = L.layerGroup().addTo(map)
     mapRef.current = map
-    window.setTimeout(() => map.invalidateSize(), 150)
+    const resizeTimer = window.setTimeout(() => {
+      if (mapRef.current === map) map.invalidateSize()
+    }, 150)
 
     return () => {
+      window.clearTimeout(resizeTimer)
+      map.stop()
       map.remove()
       mapRef.current = null
       routeGroupRef.current = null
@@ -138,7 +142,7 @@ export function TripPlannerView({ activeCity, savedCities, settings }: TripPlann
         .addTo(group)
     }
 
-    map.fitBounds(line.getBounds(), { padding: [36, 36] })
+    map.fitBounds(line.getBounds(), { padding: [36, 36], animate: false })
   }, [plan, settings.tempUnit, settings.language])
 
   const handleDestSearch = async (val: string) => {

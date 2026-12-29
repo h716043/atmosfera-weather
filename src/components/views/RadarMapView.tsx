@@ -580,11 +580,16 @@ export function RadarMapView({ activeCity, savedCities, settings, onSelectCity }
       group.clearLayers()
       if (showTerminator) {
         const poly = buildNightTerminatorPolygon(new Date())
+        const curve = poly.slice(0, -2)
         L.polygon(poly, {
-          color: 'rgba(251, 191, 36, 0.55)',
-          weight: 1.5,
+          stroke: false,
           fillColor: '#020617',
           fillOpacity: 0.36,
+          interactive: false,
+        }).addTo(group)
+        L.polyline(curve, {
+          color: 'rgba(251, 191, 36, 0.6)',
+          weight: 1.5,
           interactive: false,
         }).addTo(group)
       }
@@ -599,16 +604,19 @@ export function RadarMapView({ activeCity, savedCities, settings, onSelectCity }
             opacity: 0.72,
             interactive: false,
           }).addTo(group)
-          const labelLat = activeCity.latitude + km / 111.32
-          L.marker([labelLat, activeCity.longitude], {
-            interactive: false,
-            icon: L.divIcon({
-              className: 'temp-pin-icon',
-              html: `<div style="font-size:9px;font-weight:700;color:#38bdf8;background:rgba(7,11,18,0.75);padding:1px 4px;border-radius:999px;white-space:nowrap;">${km} km</div>`,
-              iconSize: [38, 14],
-              iconAnchor: [19, 7],
-            }),
-          }).addTo(group)
+          const showLabel = km === 100 || (km === 50 && mapZoom >= 7) || (km === 10 && mapZoom >= 9)
+          if (showLabel) {
+            const labelLat = activeCity.latitude + km / 111.32
+            L.marker([labelLat, activeCity.longitude], {
+              interactive: false,
+              icon: L.divIcon({
+                className: 'temp-pin-icon',
+                html: `<div style="font-size:9px;font-weight:700;color:#38bdf8;background:rgba(7,11,18,0.82);padding:1px 5px;border-radius:999px;white-space:nowrap;">${km} km</div>`,
+                iconSize: [42, 14],
+                iconAnchor: [21, 10],
+              }),
+            }).addTo(group)
+          }
         }
       }
     }
@@ -616,7 +624,7 @@ export function RadarMapView({ activeCity, savedCities, settings, onSelectCity }
     if (!showTerminator) return
     const id = window.setInterval(draw, 60000)
     return () => window.clearInterval(id)
-  }, [showTerminator, showRings, activeCity.latitude, activeCity.longitude])
+  }, [showTerminator, showRings, mapZoom, activeCity.latitude, activeCity.longitude])
 
   const toggleFullscreen = async () => {
     if (!wrapperRef.current) return
