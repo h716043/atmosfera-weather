@@ -529,6 +529,40 @@ export async function fetchHistoricalComparison(lat: number, lon: number): Promi
   }
 }
 
+export interface OnThisDayYearRow {
+  year: number
+  date: string
+  max: number | null
+  min: number | null
+  precip: number | null
+}
+
+export async function fetchOnThisDayRecords(
+  lat: number,
+  lon: number,
+  monthDay: string, // "MM-DD"
+): Promise<OnThisDayYearRow[]> {
+  const endYear = new Date().getFullYear() - 1
+  const startYear = endYear - 19 // 20 years
+  const url = `https://archive-api.open-meteo.com/v1/archive?latitude=${lat.toFixed(3)}&longitude=${lon.toFixed(3)}&start_date=${startYear}-01-01&end_date=${endYear}-12-31&daily=temperature_2m_max,temperature_2m_min,precipitation_sum&timezone=auto`
+  const data = await fetchJson<ArchiveDailyResponse>(url, 6 * 60 * 60 * 1000)
+  const targetMmDd = monthDay === '02-29' ? '02-28' : monthDay
+  const out: OnThisDayYearRow[] = []
+  for (let i = 0; i < data.daily.time.length; i++) {
+    const dt = data.daily.time[i]
+    if (dt.slice(5, 10) === targetMmDd) {
+      out.push({
+        year: Number(dt.slice(0, 4)),
+        date: dt,
+        max: data.daily.temperature_2m_max[i] ?? null,
+        min: data.daily.temperature_2m_min[i] ?? null,
+        precip: data.daily.precipitation_sum[i] ?? null,
+      })
+    }
+  }
+  return out
+}
+
 export async function fetchQuickPointWeather(lat: number, lon: number) {
   const url = `https://api.open-meteo.com/v1/forecast?latitude=${lat.toFixed(4)}&longitude=${lon.toFixed(4)}&current=temperature_2m,relative_humidity_2m,apparent_temperature,precipitation,weather_code,wind_speed_10m,wind_direction_10m,pressure_msl&timezone=auto`
   return fetchJson<ForecastResponse>(url, 3 * 60 * 1000)

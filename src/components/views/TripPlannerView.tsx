@@ -20,6 +20,7 @@ import { getLocale, t6 } from '../../utils/i18n'
 import { formatDistance, formatTemp, formatWind, getWindDirectionLabel } from '../../utils/units'
 import { getWmoLabel } from '../../utils/wmo'
 import { WeatherIcon } from '../WeatherIcon'
+import { PackingListCard } from '../widgets/PackingListCard'
 
 interface TripPlannerViewProps {
   activeCity: CityLocation
@@ -439,6 +440,9 @@ export function TripPlannerView({ activeCity, savedCities, settings }: TripPlann
           })}
         </div>
       </div>
+
+      {/* Smart Packing List */}
+      <PackingListCard destination={toCity} settings={settings} />
     </div>
   )
 }

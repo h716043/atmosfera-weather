@@ -13,6 +13,7 @@ import { useWeatherData } from './hooks/useWeatherData'
 import { DEFAULT_CITIES, clearWeatherCache } from './services/weatherApi'
 import type { AppSettings, CityLocation, NotificationSchedule, ViewId } from './types/weather'
 import { getLangMeta, tr } from './utils/i18n'
+import { openMiniWeatherWindow } from './utils/pipWindow'
 import { computeAlerts } from './utils/recommendations'
 
 const EmbedWidget = lazy(() => import('./components/EmbedWidget').then((m) => ({ default: m.EmbedWidget })))
@@ -410,6 +411,7 @@ function MainApp() {
           onOpenCommandPalette={() => setPaletteOpen(true)}
           onOpenShareCard={() => bundle && setShareOpen(true)}
           onOpenZenMode={() => bundle && setZenOpen(true)}
+          onOpenMiniWindow={() => bundle && void openMiniWeatherWindow(activeCity, bundle, settings)}
           ambientEnabled={ambient.enabled}
           onToggleAmbient={ambient.toggle}
           onCopyDeepLink={handleCopyDeepLink}

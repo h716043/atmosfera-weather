@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import L from 'leaflet'
 import {
   Activity,
+  CircleDot,
   CloudRain,
   Crosshair,
   Flame,
@@ -10,6 +11,7 @@ import {
   MapPin,
   Maximize2,
   Minimize2,
+  Moon,
   Pause,
   Play,
   SkipBack,
@@ -85,6 +87,42 @@ const BASE_TILES: Record<BaseMapStyle, { url: string; refUrl?: string; attr: str
   },
 }
 
+function buildNightTerminatorPolygon(date: Date): [number, number][] {
+  // Approximate solar declination & subsolar longitude for UTC time
+  const start = Date.UTC(date.getUTCFullYear(), 0, 0)
+  const dayOfYear = (date.getTime() - start) / 86400000
+  const gamma = (2 * Math.PI / 365) * (dayOfYear - 1 + (date.getUTCHours() - 12) / 24)
+  const declRad =
+    0.006918 -
+    0.399912 * Math.cos(gamma) +
+    0.070257 * Math.sin(gamma) -
+    0.006758 * Math.cos(2 * gamma) +
+    0.000907 * Math.sin(2 * gamma) -
+    0.002697 * Math.cos(3 * gamma) +
+    0.00148 * Math.sin(3 * gamma)
+  const eqTimeMin =
+    229.18 *
+    (0.000075 +
+      0.001868 * Math.cos(gamma) -
+      0.032077 * Math.sin(gamma) -
+      0.014615 * Math.cos(2 * gamma) -
+      0.040849 * Math.sin(2 * gamma))
+  const utcMin = date.getUTCHours() * 60 + date.getUTCMinutes() + date.getUTCSeconds() / 60
+  const subSolarLon = (720 - utcMin - eqTimeMin) / 4
+
+  const tanDecl = Math.tan(declRad)
+  const pts: [number, number][] = []
+  for (let lon = -180; lon <= 180; lon += 4) {
+    const haRad = ((lon - subSolarLon) * Math.PI) / 180
+    const latRad = Math.abs(tanDecl) < 1e-4 ? (Math.cos(haRad) > 0 ? 0 : 0) : Math.atan(-Math.cos(haRad) / tanDecl)
+    const latDeg = Math.max(-85, Math.min(85, (latRad * 180) / Math.PI))
+    pts.push([latDeg, lon])
+  }
+  const nightPole = declRad >= 0 ? -85 : 85
+  pts.push([nightPole, 180], [nightPole, -180])
+  return pts
+}
+
 function interpolateWind(
   lat: number,
   lon: number,
@@ -120,6 +158,7 @@ export function RadarMapView({ activeCity, savedCities, settings, onSelectCity }
   const overlayGroupRef = useRef<L.LayerGroup | null>(null)
   const cityGroupRef = useRef<L.LayerGroup | null>(null)
   const hazardGroupRef = useRef<L.LayerGroup | null>(null)
+  const extrasGroupRef = useRef<L.LayerGroup | null>(null)
 
   const [baseStyle, setBaseStyle] = useState<BaseMapStyle>(
     settings.theme === 'minimal' ? 'light' : 'dark',
@@ -134,6 +173,8 @@ export function RadarMapView({ activeCity, savedCities, settings, onSelectCity }
   const [showWindFlow, setShowWindFlow] = useState(true)
   const [showQuakes, setShowQuakes] = useState(false)
   const [showEonet, setShowEonet] = useState(false)
+  const [showTerminator, setShowTerminator] = useState(false)
+  const [showRings, setShowRings] = useState(false)
   const [quakes, setQuakes] = useState<HazardEvent[]>([])
   const [eonetEvents, setEonetEvents] = useState<HazardEvent[]>([])
   const [isFullscreen, setIsFullscreen] = useState(false)
@@ -168,6 +209,7 @@ export function RadarMapView({ activeCity, savedCities, settings, onSelectCity }
     overlayGroupRef.current = L.layerGroup().addTo(map)
     cityGroupRef.current = L.layerGroup().addTo(map)
     hazardGroupRef.current = L.layerGroup().addTo(map)
+    extrasGroupRef.current = L.layerGroup().addTo(map)
 
     map.on('click', async (e: L.LeafletMouseEvent) => {
       const { lat, lng } = e.latlng
@@ -202,6 +244,7 @@ export function RadarMapView({ activeCity, savedCities, settings, onSelectCity }
       mapRef.current = null
       baseLayerRef.current = null
       radarLayerRef.current = null
+      extrasGroupRef.current = null
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
@@ -529,6 +572,52 @@ export function RadarMapView({ activeCity, savedCities, settings, onSelectCity }
     }
   }, [showQuakes, showEonet, quakes, eonetEvents])
 
+  // Render Day/Night Terminator & 10/50/100km Radar Range Rings
+  useEffect(() => {
+    const group = extrasGroupRef.current
+    if (!group) return
+    const draw = () => {
+      group.clearLayers()
+      if (showTerminator) {
+        const poly = buildNightTerminatorPolygon(new Date())
+        L.polygon(poly, {
+          color: 'rgba(251, 191, 36, 0.55)',
+          weight: 1.5,
+          fillColor: '#020617',
+          fillOpacity: 0.36,
+          interactive: false,
+        }).addTo(group)
+      }
+      if (showRings) {
+        for (const km of [10, 50, 100]) {
+          L.circle([activeCity.latitude, activeCity.longitude], {
+            radius: km * 1000,
+            color: '#38bdf8',
+            weight: 1.3,
+            dashArray: '5 5',
+            fill: false,
+            opacity: 0.72,
+            interactive: false,
+          }).addTo(group)
+          const labelLat = activeCity.latitude + km / 111.32
+          L.marker([labelLat, activeCity.longitude], {
+            interactive: false,
+            icon: L.divIcon({
+              className: 'temp-pin-icon',
+              html: `<div style="font-size:9px;font-weight:700;color:#38bdf8;background:rgba(7,11,18,0.75);padding:1px 4px;border-radius:999px;white-space:nowrap;">${km} km</div>`,
+              iconSize: [38, 14],
+              iconAnchor: [19, 7],
+            }),
+          }).addTo(group)
+        }
+      }
+    }
+    draw()
+    if (!showTerminator) return
+    const id = window.setInterval(draw, 60000)
+    return () => window.clearInterval(id)
+  }, [showTerminator, showRings, activeCity.latitude, activeCity.longitude])
+
   const toggleFullscreen = async () => {
     if (!wrapperRef.current) return
     if (!document.fullscreenElement) {
@@ -643,6 +732,34 @@ export function RadarMapView({ activeCity, savedCities, settings, onSelectCity }
             >
               <Flame className="w-3.5 h-3.5" />
               NASA
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setShowTerminator((v) => !v)}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold cursor-pointer transition-all"
+              style={{
+                background: showTerminator ? '#312e81' : 'var(--surface-subtle)',
+                color: showTerminator ? '#fde68a' : 'var(--text-secondary)',
+                border: '1px solid var(--border-color)',
+              }}
+            >
+              <Moon className="w-3.5 h-3.5" />
+              {tr(settings.language, 'Gece', 'Night')}
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setShowRings((v) => !v)}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold cursor-pointer transition-all"
+              style={{
+                background: showRings ? '#0284c7' : 'var(--surface-subtle)',
+                color: showRings ? '#fff' : 'var(--text-secondary)',
+                border: '1px solid var(--border-color)',
+              }}
+            >
+              <CircleDot className="w-3.5 h-3.5" />
+              {tr(settings.language, 'Menzil', 'Rings')}
             </button>
 
             <div className="inline-flex items-center gap-1 p-1 rounded-full" style={{ background: 'var(--surface-subtle)', border: '1px solid var(--border-color)' }}>

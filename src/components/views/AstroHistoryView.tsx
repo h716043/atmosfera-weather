@@ -39,7 +39,9 @@ import {
 } from '../../utils/units'
 import { getWmoLabel } from '../../utils/wmo'
 import { WeatherIcon } from '../WeatherIcon'
+import { MeteorShowersCard } from '../widgets/MeteorShowersCard'
 import { MoonPhaseSvg } from '../widgets/MoonPhaseSvg'
+import { OnThisDayRecordsCard } from '../widgets/OnThisDayRecordsCard'
 import { StargazingAuroraCard } from '../widgets/StargazingAuroraCard'
 import { SunArc } from '../widgets/SunArc'
 import { WeatherDiaryCard } from '../widgets/WeatherDiaryCard'
@@ -580,8 +582,14 @@ export function AstroHistoryView({ city, bundle, settings }: AstroHistoryViewPro
         )}
       </div>
 
+      {/* On This Day 20-Year Records */}
+      <OnThisDayRecordsCard city={city} bundle={bundle} settings={settings} />
+
       {/* Stargazing & Aurora Kp Index */}
       <StargazingAuroraCard city={city} bundle={bundle} settings={settings} />
+
+      {/* Meteor Showers Calendar */}
+      <MeteorShowersCard settings={settings} />
 
       {/* Personal Weather Diary */}
       <WeatherDiaryCard city={city} bundle={bundle} settings={settings} />

@@ -16,6 +16,7 @@ import type { AppSettings, CityLocation, WeatherBundle } from '../../types/weath
 import { tr } from '../../utils/i18n'
 import { computeActivityScores } from '../../utils/recommendations'
 import { findCurrentHourIndex, formatHourLabel, getAqiMeta, getUvMeta } from '../../utils/units'
+import { BiometeorologyCard } from '../widgets/BiometeorologyCard'
 import { GaugeRing } from '../widgets/GaugeRing'
 import { InfoTip } from '../widgets/InfoTip'
 
@@ -348,6 +349,9 @@ export function AirQualityView({ city, bundle, settings, onUpdateSettings }: Air
           ))}
         </div>
       </div>
+
+      {/* Biometeorology & Health Sensitivity */}
+      <BiometeorologyCard bundle={bundle} settings={settings} />
     </div>
   )
 }

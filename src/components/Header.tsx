@@ -10,6 +10,7 @@ import {
   Loader2,
   MapPin,
   Navigation,
+  PictureInPicture2,
   RefreshCw,
   Search,
   Share2,
@@ -43,6 +44,7 @@ interface HeaderProps {
   onOpenCommandPalette: () => void
   onOpenShareCard: () => void
   onOpenZenMode: () => void
+  onOpenMiniWindow: () => void
   ambientEnabled: boolean
   onToggleAmbient: () => void
   onCopyDeepLink: () => void
@@ -67,6 +69,7 @@ export function Header({
   onOpenCommandPalette,
   onOpenShareCard,
   onOpenZenMode,
+  onOpenMiniWindow,
   ambientEnabled,
   onToggleAmbient,
   onCopyDeepLink,
@@ -374,6 +377,15 @@ export function Header({
             className="p-1.5 rounded-full cursor-pointer hover:bg-white/10 transition-colors"
           >
             <Tv className="w-3.5 h-3.5" style={{ color: 'var(--text-secondary)' }} />
+          </button>
+          <button
+            type="button"
+            onClick={onOpenMiniWindow}
+            title={tr(settings.language, 'Yüzen Mini Pencere (PiP)', 'Floating Mini Window (PiP)')}
+            aria-label={tr(settings.language, 'Yüzen Mini Pencere (PiP)', 'Floating Mini Window (PiP)')}
+            className="p-1.5 rounded-full cursor-pointer hover:bg-white/10 transition-colors"
+          >
+            <PictureInPicture2 className="w-3.5 h-3.5" style={{ color: 'var(--text-secondary)' }} />
           </button>
         </div>
 
