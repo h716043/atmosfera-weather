@@ -37,8 +37,16 @@ export function StargazingAuroraCard({ city, bundle, settings }: StargazingAuror
         return res.json() as Promise<unknown>
       })
       .then((raw) => {
-        if (!alive || !Array.isArray(raw) || raw.length < 2) return
+        if (!alive || !Array.isArray(raw) || raw.length === 0) return
         const last = raw[raw.length - 1]
+        if (last && typeof last === 'object' && !Array.isArray(last)) {
+          const obj = last as { Kp?: number | string; kp?: number | string; time_tag?: string }
+          const val = Number(obj.Kp ?? obj.kp)
+          if (!Number.isNaN(val)) {
+            setKpData({ kp: val, observedAt: String(obj.time_tag ?? '') })
+            return
+          }
+        }
         if (Array.isArray(last) && last.length >= 2) {
           const val = Number(last[1])
           if (!Number.isNaN(val)) {
@@ -190,7 +198,7 @@ export function StargazingAuroraCard({ city, bundle, settings }: StargazingAuror
                 Kp {kpData.kp.toFixed(1)}
               </span>
               <span className="text-[11px] font-mono-num" style={{ color: 'var(--text-muted)' }}>
-                UTC {kpData.observedAt.slice(5, 16)}
+                UTC {kpData.observedAt.replace('T', ' ').slice(5, 16)}
               </span>
             </div>
 
